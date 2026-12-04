@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECE 252 Recall</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1b1b1f;--mute:#6b6b74;--line:#e4e4e0;--acc:#2f5bea;--ok:#1f9d55;--bad:#d64545;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:rgba(246,246,244,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:650;color:var(--ink);text-decoration:none}
+.sub{color:var(--mute)}
+select{border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:#fff;max-width:340px}
+.set{display:flex;background:#ebebe7;border-radius:10px;padding:3px}
+.set a{padding:5px 12px;border-radius:8px;color:var(--mute);font-weight:550;text-decoration:none;font-size:14px}
+.set a.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.stat{margin-left:auto;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+main{max-width:980px;margin:0 auto;padding:18px 20px 60px}
+.steps{display:flex;background:#ebebe7;border-radius:10px;padding:3px;width:max-content;max-width:100%;overflow-x:auto;margin-bottom:14px}
+.steps button{border:0;background:none;padding:6px 14px;border-radius:8px;color:var(--mute);font-weight:550;white-space:nowrap}
+.steps button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.steps button.done::after{content:" \2713";color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+h2{font-size:17px;margin:0 0 2px}
+.how{color:var(--mute);margin:0 0 14px;font-size:14px}
+.code{font:13.5px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow-x:auto;background:#fafaf8;border:1px solid var(--line);border-radius:11px;padding:12px 14px}
+.code input{font:inherit;border:0;border-bottom:1.5px solid #c9c9c3;background:#fff;padding:0 2px;outline:none;border-radius:3px 3px 0 0}
+.code input:focus{border-color:var(--acc);background:#eef2fd}
+.code input.ok{border-color:var(--ok);background:#e9f7ef}
+.code input.bad{border-color:var(--bad);background:#fdecec}
+.code input.shown{border-color:var(--mute);background:#f1f1ee;color:var(--mute)}
+textarea{width:100%;min-height:340px;tab-size:4;resize:vertical;border:1px solid var(--line);border-radius:11px;padding:12px 14px;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none;background:#fafaf8}
+textarea:focus{border-color:var(--acc)}
+.ord{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ord h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 6px}
+.ord .list{min-height:120px;display:flex;flex-direction:column;gap:5px}
+.ord button{text-align:left;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);background:#fafaf8;border-radius:8px;padding:6px 9px;white-space:pre-wrap;word-break:break-word}
+.ord button:hover{border-color:var(--acc)}
+.ord .ans button.ok{border-color:var(--ok);background:#e9f7ef}
+.ord .ans button.bad{border-color:var(--bad);background:#fdecec}
+.row{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 14px;font-weight:550}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#res{font-weight:600;font-size:14px}
+#res.ok{color:var(--ok)}#res.bad{color:var(--bad)}
+.diff{margin-top:14px}
+.diff mark{background:#fdecec;color:var(--bad);border-radius:3px;outline:1px solid #f3b9b9}
+.extra{margin-top:8px;font-size:13px;color:var(--mute)}
+.extra code{background:#fff3e0;color:#9a5b00;border-radius:4px;padding:0 4px;margin-right:4px}
+.kbd{color:var(--mute);font-size:12.5px;margin-left:auto}
+@media (max-width:640px){.ord{grid-template-columns:1fr}.kbd{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="/review">ECE 252</a><span class="sub">Recall</span>
+    <div class="set"><a href="/recall" id="setCore">Core</a><a href="/recall?set=sock" id="setSock">Sockets</a></div>
+    <select id="pick" aria-label="Pattern"></select>
+    <div class="stat" id="stat"></div>
+    <button class="btn" id="resetBtn" style="padding:5px 11px;font-size:13px">Reset</button>
+  </div>
+</header>
+<main>
+  <div class="steps" id="steps"></div>
+  <div class="card">
+    <h2 id="ttl"></h2>
+    <p class="how" id="how"></p>
+    <div id="body"></div>
+    <div class="row">
+      <button class="btn pri" id="check">Check</button>
+      <button class="btn" id="reveal">Show answer</button>
+      <button class="btn" id="retry" hidden>Try again</button>
+      <button class="btn pri" id="next" hidden>Next &rarr;</button>
+      <span id="res"></span>
+      <span class="kbd">&#8984;/Ctrl + Enter to check</span>
+    </div>
+    <div id="out"></div>
+  </div>
+</main>
+<script src="type.js"></script>
+<script>
+// The 8 patterns past midterms and L1-L13 lean on most.
+const CORE = ['fork + waitpid', 'SIGINT handler', 'Pipe: parent writes, child reads', 'Shared memory: child returns a result', 'Socket client', 'Thread with a return value', 'Create and join N threads', 'Semaphore as a lock'];
+const SOCK = ['Socket client', 'Socket server loop', 'Server: sockaddr_in + bind / listen / accept', 'sendall: keep sending until done', 'recv until the other side closes', 'UDP: sendto / recvfrom', 'Server: fork a child per client'];
+const SET = new URLSearchParams(location.search).get('set') === 'sock' ? 'sock' : 'core';
+const T = (SET === 'sock' ? SOCK : CORE).map(t => window.TYPE.find(x => x.title === t)).map((x, i) => ({...x, i, code: x.code.replace(/^\n/, '')}));
+const STAGES = [
+  {n: 'Names', how: 'Fill in every system call and constant.'},
+  {n: 'Args & types', how: 'Fill in every argument list and every type. Spacing doesn’t matter, everything else does.'},
+  {n: 'Order', how: 'Tap the lines in the order they go. Lines that are only braces are left out.'},
+  {n: 'Blank page', how: 'Write the whole thing from memory. Spacing doesn\u2019t matter, everything else does.'},
+];
+const TEST = location.search.includes('selftest');
+const KEY = SET === 'sock' ? 'ece252-recall-sock' : 'ece252-recall-v3';
+// v2 had 3 steps (names, order, blank); shift its progress onto the 4-step scale.
+if (!TEST && SET === 'core' && !localStorage.getItem('ece252-recall-v3') && localStorage.getItem('ece252-recall-v2')) {
+  const o = JSON.parse(localStorage.getItem('ece252-recall-v2'));
+  for (const i in o.best || {}) o.best[i] = [0, 1, 3, 4][o.best[i]];
+  o.stage = Math.min((o.best || {})[o.cur] || 0, 3);
+  localStorage.setItem('ece252-recall-v3', JSON.stringify(o));
+}
+const S = Object.assign({cur: 0, stage: 0, best: {}}, TEST ? {} : JSON.parse(localStorage.getItem(KEY) || '{}'));
+const save = () => { if (!TEST) localStorage.setItem(KEY, JSON.stringify(S)); };
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+// C tokens; comments are dropped so they never count against you.
+const TOK = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*|[A-Za-z_]\w*|\d\w*|->|\+\+|--|[=!<>]=|&&|\|\||<<|>>|\S/g;
+const isComment = t => t.startsWith('/*') || t.startsWith('//');
+const spans = s => [...s.matchAll(TOK)].filter(m => !isComment(m[0])).map(m => ({t: m[0], s: m.index, e: m.index + m[0].length}));
+const toks = s => spans(s).map(x => x.t);
+const same = (a, b) => { const x = toks(a), y = toks(b); return x.length === y.length && x.every((t, i) => t === y[i]); };
+const USER = new Set('printf if while for switch sizeof return main handler run worker cleanup increment first second do_work set_up clean_up do_useful_work strlen sendall handle'.split(' '));
+// Blanks: library calls (identifier followed by "(") and ALL_CAPS constants.
+const targets = code => spans(code).filter(x => /^[A-Za-z_]\w*$/.test(x.t) &&
+  ((/^\s*\(/.test(code.slice(x.e)) && !USER.has(x.t)) || (/^[A-Z][A-Z0-9_]+$/.test(x.t) && x.t !== 'NULL')));
+const TYPES = new Set('int char void long pid_t ssize_t size_t sem_t pthread_t key_t sigset_t socklen_t'.split(' '));
+// Args stage blanks: the whole argument list of each library call, plus every type (and struct names).
+const argBlanks = code => {
+  const sp = spans(code), out = [];
+  let skip = -1;
+  for (let i = 0; i < sp.length; i++) {
+    const x = sp[i];
+    if (x.s < skip) continue;
+    if (/^[A-Za-z_]\w*$/.test(x.t) && !USER.has(x.t) && sp[i + 1] && sp[i + 1].t === '(') {
+      let d = 0, j = i + 1;
+      for (; j < sp.length; j++) { if (sp[j].t === '(') d++; else if (sp[j].t === ')' && --d === 0) break; }
+      if (j > i + 2) { const a = sp[i + 2].s, b = sp[j - 1].e; out.push({t: code.slice(a, b), s: a, e: b, arg: true}); skip = b; }
+    } else if (TYPES.has(x.t) || (i && sp[i - 1].t === 'struct')) out.push(x);
+  }
+  return out;
+};
+const orderLines = code => code.split('\n').map(l => l.trim()).filter(l => l && !/^[{}]+;?$/.test(l));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const done = () => `${T.filter(t => S.best[t.i] === 4).length}/${T.length} done from a blank page`;
+
+let ans = [];   // order stage: chosen line texts
+let pool = [];  // order stage: remaining line texts
+
+function render() {
+  const x = T[S.cur], k = S.stage;
+  $('#pick').innerHTML = T.map(t => `<option value="${t.i}">${'\u25CF'.repeat(S.best[t.i] || 0)}${'\u25CB'.repeat(4 - (S.best[t.i] || 0))}  ${esc(t.title)}</option>`).join('');
+  $('#pick').value = S.cur;
+  $('#steps').innerHTML = STAGES.map((s, j) => `<button data-k="${j}" class="${j === k ? 'on' : ''} ${(S.best[x.i] || 0) > j ? 'done' : ''}">${j + 1}. ${s.n}</button>`).join('');
+  $('#stat').textContent = done();
+  $('#ttl').textContent = x.title;
+  $('#how').textContent = STAGES[k].how;
+  $('#res').textContent = ''; $('#res').className = ''; $('#res').dataset.ok = '';
+  $('#out').innerHTML = '';
+  $('#next').hidden = true; $('#retry').hidden = true; $('#check').hidden = false; $('#reveal').hidden = false;
+  const b = $('#body');
+  if (k < 2) {
+    let h = '', p = 0;
+    for (const t of (k ? argBlanks : targets)(x.code)) { h += esc(x.code.slice(p, t.s)) + `<input class="b" data-a="${esc(t.t)}"${t.arg ? ' data-arg="1"' : ''} size="${Math.max(t.t.length + 1, 4)}" spellcheck="false" autocomplete="off" autocapitalize="off">`; p = t.e; }
+    b.innerHTML = `<div class="code">${h + esc(x.code.slice(p))}</div>`;
+  } else if (k === 2) {
+    ans = []; pool = shuffle(orderLines(x.code));
+    paintOrder();
+  } else {
+    b.innerHTML = `<textarea id="ta" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="// ${esc(x.title)}"></textarea>`;
+  }
+  const f = b.querySelector('input,textarea'); if (f && !TEST) f.focus();
+  save();
+}
+
+function paintOrder(marks) {
+  $('#body').innerHTML = `<div class="ord"><div><h3>Your order</h3><div class="list ans">${ans.map((l, j) => `<button data-j="${j}" class="${marks ? (marks[j] ? 'ok' : 'bad') : ''}">${esc(l)}</button>`).join('') || '<span class="how">Tap lines on the right.</span>'}</div></div><div><h3>Lines</h3><div class="list pool">${pool.map((l, j) => `<button data-j="${j}">${esc(l)}</button>`).join('')}</div></div></div>`;
+}
+$('#body').addEventListener('click', e => {
+  const btn = e.target.closest('.ord button'); if (!btn) return;
+  const j = +btn.dataset.j;
+  if (btn.closest('.pool')) ans.push(pool.splice(j, 1)[0]); else pool.push(ans.splice(j, 1)[0]);
+  paintOrder();
+});
+
+// Longest common subsequence over tokens; unmatched reference tokens are missing, unmatched user tokens are extra.
+function diff(user, ref) {
+  const a = toks(user), r = spans(ref), n = a.length, m = r.length;
+  const L = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === r[j].t ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const hit = new Set(), extra = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) { if (a[i] === r[j].t) { hit.add(j); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) extra.push(a[i++]); else j++; }
+  while (i < n) extra.push(a[i++]);
+  let h = '', p = 0;
+  r.forEach((x, k) => { h += esc(ref.slice(p, x.s)) + (hit.has(k) ? esc(x.t) : `<mark>${esc(x.t)}</mark>`); p = x.e; });
+  return {html: h + esc(ref.slice(p)), missing: m - hit.size, extra};
+}
+
+function result(ok, msg) {
+  $('#res').textContent = msg; $('#res').className = ok ? 'ok' : 'bad'; $('#res').dataset.ok = ok ? '1' : '0';
+  if (!ok) return;
+  S.best[S.cur] = Math.max(S.best[S.cur] || 0, S.stage + 1); save();
+  $('#check').hidden = true; $('#reveal').hidden = true; $('#next').hidden = false;
+  if (!TEST) $('#next').focus();
+  $('#steps').querySelectorAll('button')[S.stage].classList.add('done');
+  $('#stat').textContent = done();
+}
+
+function check() {
+  const x = T[S.cur], k = S.stage;
+  if (k < 2) {
+    const ins = [...document.querySelectorAll('#body input')];
+    let bad = 0;
+    ins.forEach(el => { const ok = el.dataset.arg ? same(el.value, el.dataset.a) : el.value.trim() === el.dataset.a; el.className = 'b ' + (ok ? 'ok' : 'bad'); if (!ok) bad++; });
+    result(!bad, bad ? `${bad} of ${ins.length} wrong` : 'All correct');
+  } else if (k === 2) {
+    const ref = orderLines(x.code);
+    if (pool.length) return result(false, `${pool.length} lines left to place`);
+    const marks = ans.map((l, j) => l === ref[j]);
+    paintOrder(marks);
+    const bad = marks.filter(v => !v).length;
+    result(!bad, bad ? `${bad} lines in the wrong spot. Tap a line to send it back.` : 'Correct order');
+  } else {
+    const d = diff($('#ta').value, x.code);
+    const ok = !d.missing && !d.extra.length;
+    $('#out').innerHTML = ok ? '' : `<div class="diff"><div class="how">Reference. Anything you missed or got wrong is marked.</div><div class="code">${d.html}</div>${d.extra.length ? `<div class="extra">You wrote these and they shouldn\u2019t be there: ${d.extra.map(t => `<code>${esc(t)}</code>`).join('')}</div>` : ''}</div>`;
+    result(ok, ok ? 'Perfect from memory' : `${d.missing} missing or wrong, ${d.extra.length} extra`);
+    if (!ok) $('#retry').hidden = false;
+  }
+}
+
+function reveal() {
+  const x = T[S.cur], k = S.stage;
+  if (k < 2) document.querySelectorAll('#body input').forEach(el => { if (!el.classList.contains('ok')) { el.value = el.dataset.a; el.className = 'b shown'; } });
+  else if (k === 2) { ans = orderLines(x.code); pool = []; paintOrder(); }
+  else $('#out').innerHTML = `<div class="diff"><div class="code">${esc(x.code)}</div></div>`;
+  $('#res').textContent = 'Shown. Hit Try again when you\u2019re ready.'; $('#res').className = ''; $('#res').dataset.ok = 'shown';
+  $('#retry').hidden = false; $('#check').hidden = true;
+}
+
+function next() {
+  if (S.stage < 3) S.stage++;
+  else { // weakest pattern next, ties broken by list order after the current one
+    const order = T.map((_, j) => (S.cur + 1 + j) % T.length);
+    S.cur = order.reduce((m, j) => (S.best[j] || 0) < (S.best[m] || 0) ? j : m, order[0]);
+    S.stage = Math.min(S.best[S.cur] || 0, 3);
+  }
+  render();
+}
+
+$('#resetBtn').onclick = () => {
+  if (!confirm('Reset all progress for this set?')) return;
+  localStorage.removeItem(KEY);
+  if (SET === 'core') localStorage.removeItem('ece252-recall-v2');
+  location.reload();
+};
+$('#check').onclick = check;
+$('#reveal').onclick = reveal;
+$('#retry').onclick = () => render();
+$('#next').onclick = next;
+$('#pick').onchange = e => { S.cur = +e.target.value; S.stage = Math.min(S.best[S.cur] || 0, 3); render(); };
+$('#steps').onclick = e => { const k = e.target.dataset.k; if (k == null) return; S.stage = +k; render(); };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('#next').hidden ? check() : next(); return; }
+  if (e.target.id === 'ta' && e.key === 'Tab') { e.preventDefault(); e.target.setRangeText('    ', e.target.selectionStart, e.target.selectionEnd, 'end'); return; }
+  if (e.target.matches('#body input') && e.key === 'Enter') {
+    e.preventDefault();
+    const ins = [...document.querySelectorAll('#body input')], j = ins.indexOf(e.target);
+    j < ins.length - 1 ? ins[j + 1].focus() : check();
+  }
+});
+$(SET === 'sock' ? '#setSock' : '#setCore').classList.add('on');
+if (location.protocol === 'file:') { $('#setCore').href = '?'; $('#setSock').href = '?set=sock'; }
+if (S.cur >= T.length) S.cur = 0;
+render();
+
+// ?selftest drives the real UI for every pattern and stage: right answers must pass, a single mistake must fail.
+if (TEST) {
+  const fails = [], fill = fn => document.querySelectorAll('#body input').forEach((el, j) => el.value = fn(el.dataset.a, j));
+  const ok = () => $('#res').dataset.ok;
+  const go = (i, k) => { S.cur = i; S.stage = k; render(); };
+  const clickOrder = seq => seq.forEach(l => [...document.querySelectorAll('.pool button')].find(b => b.textContent === l).click());
+  let n = 0;
+  for (const x of T) {
+    const t = x.title;
+    try {
+      go(x.i, 0); if (!document.querySelectorAll('#body input').length) fails.push(`${t}: no blanks`);
+      fill(a => a); check(); if (ok() !== '1') fails.push(`${t}: names right answer rejected`);
+      go(x.i, 0); fill((a, j) => j ? a : a + 'x'); check(); if (ok() !== '0') fails.push(`${t}: names wrong answer accepted`);
+      go(x.i, 0); fill(a => ` ${a} `); check(); if (ok() !== '1') fails.push(`${t}: names padded answer rejected`);
+      go(x.i, 1); const ab = [...document.querySelectorAll('#body input')];
+      if (!ab.some(el => el.dataset.arg) || !ab.some(el => !el.dataset.arg)) fails.push(`${t}: args stage missing args or types`);
+      fill(a => a); check(); if (ok() !== '1') fails.push(`${t}: args right answer rejected`);
+      go(x.i, 1); fill(a => a.replace(/\s+/g, '   ').replace(/,\s*/g, ',')); check(); if (ok() !== '1') fails.push(`${t}: args respaced answer rejected`);
+      go(x.i, 1); fill((a, j) => j ? a : a.slice(0, -1)); check(); if (ok() !== '0') fails.push(`${t}: args first blank truncated accepted`);
+      go(x.i, 1); const ai = [...document.querySelectorAll('#body input')].findIndex(el => el.dataset.arg && el.dataset.a.includes(','));
+      if (ai >= 0) { fill((a, j) => j === ai ? a.split(',').reverse().join(',') : a); check(); if (ok() !== '0') fails.push(`${t}: args swapped order accepted`); }
+      const ref = orderLines(x.code);
+      go(x.i, 2); clickOrder(ref); check(); if (ok() !== '1') fails.push(`${t}: order right answer rejected`);
+      const d = ref.findIndex(l => l !== ref[0]), sw = ref.slice(); [sw[0], sw[d]] = [sw[d], sw[0]];
+      go(x.i, 2); clickOrder(sw); check(); if (ok() !== '0') fails.push(`${t}: order swapped answer accepted`);
+      go(x.i, 2); clickOrder(ref.slice(1)); check(); if (ok() !== '0') fails.push(`${t}: order incomplete answer accepted`);
+      go(x.i, 3); $('#ta').value = x.code.replace(/\n\s*/g, '\n\t\t').replace(/ +/g, ' '); check(); if (ok() !== '1') fails.push(`${t}: blank page reformatted answer rejected`);
+      const tg = targets(x.code)[0];
+      go(x.i, 3); $('#ta').value = x.code.slice(0, tg.s) + x.code.slice(tg.e); check();
+      const mk = document.querySelector('#out mark');
+      if (ok() !== '0' || !mk || mk.textContent !== tg.t) fails.push(`${t}: blank page missing "${tg.t}" not flagged`);
+      go(x.i, 3); $('#ta').value = x.code + '\nfree(x);'; check(); if (ok() !== '0' || !document.querySelector('#out .extra')) fails.push(`${t}: blank page extra line not flagged`);
+      go(x.i, 3); $('#ta').value = '/* notes */\n' + x.code.replace(/\n/, ' // ok\n'); check(); if (ok() !== '1') fails.push(`${t}: comments counted against answer`);
+    } catch (err) { fails.push(`${t}: threw ${err.message}`); }
+    n += 15;
+  }
+  document.body.insertAdjacentHTML('beforeend', `<pre id="selftest">SELFTEST ${fails.length ? 'FAIL' : 'PASS'} ${n} checks, ${T.length} patterns\n${fails.join('\n')}</pre>`);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+{ "configurations": [ { "name": "ESBMC", "includePath": ["${workspaceFolder}/../Current Course/lib/esbmc"],
+  "defines": ["__ESBMC_assert(c,m)=((void)0)","__ESBMC_assume(c)=((void)0)","__ESBMC_loop_invariant(c)=((void)0)"], "cppStandard": "c++17" } ], "version": 4 }

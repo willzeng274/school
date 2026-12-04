@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECE 207 · Every Oleg question</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<script src="practice-circ.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f4;color:#1b1b1b;font:17px/1.55 -apple-system,system-ui,sans-serif}
+main{max-width:780px;margin:0 auto;padding:16px 16px 80px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:4px;position:sticky;top:0;background:#f6f6f4;padding:8px 0;z-index:2}
+header h1{font-size:20px;margin:0;margin-right:auto}
+button{font:inherit;font-size:15px;padding:8px 14px;border-radius:10px;border:1px solid #d9d9d4;background:#fff;cursor:pointer}
+button.on{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+nav a{font-size:14px;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid #e4e4e0;color:#333;text-decoration:none}
+h2{font-size:17px;margin:28px 0 4px;scroll-margin-top:60px}
+.sub{color:#777;font-size:14px;margin:0 0 6px}
+.card{background:#fff;border:1px solid #e4e4e0;border-radius:14px;padding:14px 18px;margin:12px 0}
+.tag{font-size:12px;color:#777;letter-spacing:.04em;text-transform:uppercase}
+.tag b{color:#c0392b}
+.q{margin:4px 0 8px;font-weight:500}
+ol{margin:0;padding-left:22px}li{margin:4px 0}
+.ans{margin-top:8px;padding:8px 12px;background:#eef8f1;border-radius:10px;font-weight:600}
+.trap{margin-top:8px;padding:8px 12px;background:#fdf1ef;border-radius:10px;font-size:15px}
+table{border-collapse:collapse;margin:4px 0}td,th{border:1px solid #e4e4e0;padding:4px 10px;text-align:center}
+.fig{text-align:center}.fig svg{max-width:100%;height:auto;max-height:190px}
+.katex-display{overflow-x:auto;overflow-y:hidden}
+body.quiz .sol{filter:blur(8px);cursor:pointer;user-select:none}
+body.quiz .sol.show{filter:none}
+</style></head><body><main>
+<header><h1>Every Oleg question</h1><button id="qz" class="on">Hide answers</button></header>
+<nav><a href="#p1">1 Properties</a><a href="#p2">2 Steps/impulses</a><a href="#p3">3 Convolution</a><a href="#p4">4 Circuit→ODE</a><a href="#p5">5 Zero-input</a><a href="#mix">Mixed</a></nav>
+<p class="sub">Hard versions of each question type from his email. Tap a blurred answer to reveal it.</p>
+
+<h2 id="p1">1 · System properties</h2>
+<p class="sub">Linear = $T\{ax_1+bx_2\}=aT\{x_1\}+bT\{x_2\}$. TI = shift input then apply = apply then shift output. Causal = $y(t)$ uses only $x(\tau)$ with $\tau\le t$. At rest = $x=0$ for $t\lt t_0$ forces $y=0$ for $t\lt t_0$, <b>for every</b> $t_0$.</p>
+
+<div class="card"><div class="tag">1.1 · time scaling</div>
+<div class="q">$y(t)=x(2t)$. All four properties.</div>
+<div class="sol"><table><tr><th>Lin</th><th>TI</th><th>Causal</th><th>At rest</th></tr><tr><td>✔</td><td>✘</td><td>✘</td><td>✘</td></tr></table><ol>
+<li>TI ✘: shifted input gives $x(2t-a)$, shifted output is $y(t-a)=x(2t-2a)$.</li>
+<li>Causal ✘: $y(1)=x(2)$ looks into the future.</li>
+<li>At rest ✘: take $t_0=2$. $x=0$ for $t\lt2$, but $y(1.5)=x(3)$ can be nonzero.</li></ol>
+<div class="trap">For negative $t$ it looks at the past ($y(-1)=x(-2)$), so it is "sometimes causal". One counterexample kills it.</div></div></div>
+
+<div class="card"><div class="tag">1.2 · time-varying gain</div>
+<div class="q">$y(t)=x(t)\,u(t)$.</div>
+<div class="sol"><table><tr><th>Lin</th><th>TI</th><th>Causal</th><th>At rest</th></tr><tr><td>✔</td><td>✘</td><td>✔</td><td>✔</td></tr></table><ol>
+<li>TI ✘: input shift gives $x(t-a)u(t)$; output shift gives $x(t-a)u(t-a)$. The $u(t)$ is a clock that doesn't move.</li></ol>
+<div class="trap">Rule: any $t$ appearing <b>outside</b> the argument of $x$ (like $t\,x(t)$, $\sin t\,x(t)$, $u(t)x(t)$) breaks TI.</div></div></div>
+
+<div class="card"><div class="tag">1.3 · window integral</div>
+<div class="q">$y(t)=\displaystyle\int_{t-1}^{t+1}x(\tau)\,d\tau$.</div>
+<div class="sol"><table><tr><th>Lin</th><th>TI</th><th>Causal</th><th>At rest</th></tr><tr><td>✔</td><td>✔</td><td>✘</td><td>✘</td></tr></table><ol>
+<li>TI ✔: substitute $\sigma=\tau+a$ in the shifted-input integral; limits become $t-a\pm1$, same as $y(t-a)$.</li>
+<li>Causal ✘: upper limit $t+1$ uses the future.</li>
+<li>At rest ✘: $x$ starting at $t_0$ already affects $y$ on $(t_0-1,t_0)$.</li></ol>
+<div class="trap">Compare $\int_{-\infty}^{t}x(\tau)d\tau$: all four ✔.</div></div></div>
+
+<div class="card"><div class="tag">1.4 · constant offset</div>
+<div class="q">$y(t)=2x(t-3)+1$.</div>
+<div class="sol"><table><tr><th>Lin</th><th>TI</th><th>Causal</th><th>At rest</th></tr><tr><td>✘</td><td>✔</td><td>✔</td><td>✘</td></tr></table><ol>
+<li>Linear ✘: $x=0$ gives $y=1\ne0$. Fastest test: <b>zero in must give zero out</b>.</li>
+<li>At rest ✘: $y=1$ before any input arrives.</li></ol></div></div>
+
+<div class="card"><div class="tag">1.5 · nonlinearity</div>
+<div class="q">$y(t)=x^2(t-1)$ and $y(t)=|x(t)|$.</div>
+<div class="sol"><table><tr><th></th><th>Lin</th><th>TI</th><th>Causal</th><th>At rest</th></tr><tr><td>$x^2(t-1)$</td><td>✘</td><td>✔</td><td>✔</td><td>✔</td></tr><tr><td>$|x(t)|$</td><td>✘</td><td>✔</td><td>✔</td><td>✔</td></tr></table>
+<p>Counterexample: $x\to-x$ gives the same output, but linearity demands $-y$. Write it explicitly with $a=-1$.</p></div></div>
+
+<div class="card"><div class="tag">1.6 · reversal <b>trap</b></div>
+<div class="q">$y(t)=x(-t)$.</div>
+<div class="sol"><table><tr><th>Lin</th><th>TI</th><th>Causal</th><th>At rest</th></tr><tr><td>✔</td><td>✘</td><td>✘</td><td>✘</td></tr></table>
+<p>TI ✘: shifted input gives $x(-t-a)$; $y(t-a)=x(-(t-a))=x(-t+a)$. Sign of $a$ flips.</p></div></div>
+
+<div class="card"><div class="tag">1.7 · ODE with initial condition <b>Oleg favourite</b></div>
+<div class="q">$y'(t)+2y(t)=x(t)$ for $t\ge0$ with $y(0)=1$. Is it linear? What if $y(0)=0$?</div>
+<div class="sol"><ol>
+<li>With $y(0)=1$: ✘. Input $x=0$ still produces $y=e^{-2t}\ne0$. Zero in, nonzero out.</li>
+<li>Also $2x$ doesn't give $2y$: the IC part $e^{-2t}$ doesn't double.</li>
+<li>With $y(0)=0$ (initially at rest): linear and TI. That is <b>why</b> the course defines "initially at rest": an LCCDE is LTI only under that condition.</li></ol></div></div>
+
+<div class="card"><div class="tag">1.8 · prove, don't guess</div>
+<div class="q">Show $y(t)=\displaystyle\int_{-\infty}^{t}e^{-(t-\tau)}x(\tau)\,d\tau$ is time-invariant, with full working.</div>
+<div class="sol"><ol>
+<li>Let $x_2(t)=x(t-a)$. Then $y_2(t)=\int_{-\infty}^{t}e^{-(t-\tau)}x(\tau-a)\,d\tau$.</li>
+<li>Sub $\sigma=\tau-a$: $y_2(t)=\int_{-\infty}^{t-a}e^{-(t-a-\sigma)}x(\sigma)\,d\sigma$.</li>
+<li>That is exactly $y(t-a)$. ✔ TI.</li></ol>
+<div class="trap">The written form Oleg wants: define $x_2$, compute $y_2$, compute $y(t-a)$, compare. Same pattern for linearity with $x_3=ax_1+bx_2$.</div></div></div>
+
+<h2 id="p2">2 · Step &amp; impulse representations</h2>
+
+<div class="card"><div class="tag">2.1 · trapezoid with ramps</div>
+<div class="q">$x(t)=t$ on $[0,1)$, $1$ on $[1,2)$, $3-t$ on $[2,3)$, $0$ otherwise. Write it with ramps $r(t)=t\,u(t)$, then find $x'$ and $x''$.</div>
+<div class="sol"><ol>
+<li>Each slope change is a ramp with size (new slope − old slope): $+1$ at 0, $-1$ at 1, $-1$ at 2, $+1$ at 3.</li>
+<li>$x=r(t)-r(t-1)-r(t-2)+r(t-3)$</li>
+<li>$x'=u(t)-u(t-1)-u(t-2)+u(t-3)$ (a box of $+1$ then a box of $-1$)</li>
+<li>$x''=\delta(t)-\delta(t-1)-\delta(t-2)+\delta(t-3)$</li></ol>
+<div class="trap">Check: for $t\ge3$ every ramp cancels, $t-(t-1)-(t-2)+(t-3)=0$ ✔.</div></div></div>
+
+<div class="card"><div class="tag">2.2 · piecewise with a curve</div>
+<div class="q">$x(t)=e^{-t}$ for $0\le t\lt2$, $0$ otherwise. Write with steps and find $x'(t)$.</div>
+<div class="sol"><ol>
+<li>$x=e^{-t}[u(t)-u(t-2)]$</li>
+<li>Product rule: $x'=-e^{-t}[u(t)-u(t-2)]+e^{-t}[\delta(t)-\delta(t-2)]$</li>
+<li>Sift: $e^{-t}\delta(t)=\delta(t)$, $e^{-t}\delta(t-2)=e^{-2}\delta(t-2)$</li></ol>
+<div class="ans">$x'=-e^{-t}[u(t)-u(t-2)]+\delta(t)-e^{-2}\delta(t-2)$</div>
+<div class="trap">Impulse sizes = jump sizes: jump up by 1 at 0, jump down by $e^{-2}$ at 2.</div></div></div>
+
+<div class="card"><div class="tag">2.3 · derivative <b>trap</b></div>
+<div class="q">Find $\frac{d}{dt}\big[t\,u(t-1)\big]$ and $\frac{d}{dt}\big[(t-1)\,u(t-1)\big]$.</div>
+<div class="sol"><ol>
+<li>$t\,u(t-1)$: jumps from 0 to 1 at $t=1$ → $u(t-1)+\delta(t-1)$</li>
+<li>$(t-1)u(t-1)=r(t-1)$: continuous, no jump → $u(t-1)$</li></ol></div></div>
+
+<div class="card"><div class="tag">2.4 · combined shift, scale, flip</div>
+<div class="q">$x(t)=u(t)-u(t-2)$. Sketch $x(4-2t)$, and write it with steps.</div>
+<div class="sol"><ol>
+<li>Need $0\le 4-2t\lt2$ → $1\lt t\le2$.</li>
+<li>A box of height 1 on $(1,2]$: $u(t-1)-u(t-2)$ (endpoints don't matter).</li></ol>
+<div class="trap">Never do the moves in your head. Solve the inequality for the inside. Order-of-operations mistakes ($x(-2(t-2))$ = shift by 2, not 4) are the common loss.</div></div></div>
+
+<div class="card"><div class="tag">2.5 · impulse evaluation gauntlet</div>
+<div class="q">(a) $\int_{-\infty}^{\infty}e^{t}\,\delta(2t-4)\,dt$ (b) $\int_{-1}^{1}\cos(\pi t)\,\delta(t-3)\,dt$ (c) $\int_{-\infty}^{t}\delta(\tau+1)\,d\tau$ (d) $(t^2+1)\,\delta(t-1)$ (e) $\int_{-\infty}^{\infty}x(\tau)\,\delta(t-\tau)\,d\tau$</div>
+<div class="sol"><ol>
+<li>(a) $\delta(2t-4)=\tfrac12\delta(t-2)$ → $\tfrac12e^{2}$</li>
+<li>(b) $t=3$ is outside $[-1,1]$ → $0$</li>
+<li>(c) $u(t+1)$</li>
+<li>(d) $2\delta(t-1)$ (still an impulse, not a number)</li>
+<li>(e) $x(t)$</li></ol></div></div>
+
+<div class="card"><div class="tag">2.6 · reverse: impulses → signal</div>
+<div class="q">$x'(t)=2\delta(t)-u(t-1)+u(t-3)$ and $x(t)=0$ for $t\lt0$. Find and sketch $x(t)$.</div>
+<div class="sol"><ol>
+<li>Integrate each piece: $2u(t)-r(t-1)+r(t-3)$</li>
+<li>$t\lt0$: 0. $0\le t\lt1$: 2. $1\le t\lt3$: $2-(t-1)=3-t$, falls from 2 to 0. $t\ge3$: $3-t+(t-3)=0$.</li></ol>
+<div class="ans">Jump to 2 at $t=0$, flat to $t=1$, ramp down to 0 at $t=3$.</div></div></div>
+
+<div class="card"><div class="tag">2.7 · products of steps</div>
+<div class="q">Simplify (a) $u(t+2)\,u(1-t)$ (b) $u(t)\,u(t-3)$ (c) $u(t)+u(-t)$ (d) $u(t)-u(t-1)+u(t-1)\,u(2-t)$</div>
+<div class="sol"><ol>
+<li>(a) box on $[-2,1]$: $u(t+2)-u(t-1)$</li>
+<li>(b) $u(t-3)$ (both on only after 3)</li>
+<li>(c) $1$ everywhere (ignoring $t=0$)</li>
+<li>(d) box on $[0,2]$: $u(t)-u(t-2)$</li></ol></div></div>
+
+<h2 id="p3">3 · Convolution (no indicator method)</h2>
+<p class="sub">Tools: flip-and-slide with cases, the integral directly with steps setting the limits, and shortcuts: start = sum of starts, end = sum of ends, area = product of areas, $x*\delta(t-a)=x(t-a)$, $x*u=\int_{-\infty}^t x$.</p>
+
+<div class="card"><div class="tag">3.1 · two exponentials</div>
+<div class="q">$e^{-t}u(t)*e^{-2t}u(t)$. Then $e^{-t}u(t)*e^{-t}u(t)$.</div>
+<div class="sol"><ol>
+<li>Steps force $0\le\tau\le t$: $\int_0^t e^{-\tau}e^{-2(t-\tau)}d\tau=e^{-2t}\int_0^te^{\tau}d\tau=e^{-2t}(e^t-1)$</li>
+<li>Equal rates: $\int_0^t e^{-\tau}e^{-(t-\tau)}d\tau=e^{-t}\int_0^t1\,d\tau=te^{-t}$</li></ol>
+<div class="ans">$(e^{-t}-e^{-2t})\,u(t)$ and $t\,e^{-t}\,u(t)$</div>
+<div class="trap">Always pull out the factor with $t$ only before integrating. Keep the $u(t)$ in the answer.</div></div></div>
+
+<div class="card"><div class="tag">3.2 · unequal pulses (trapezoid)</div>
+<div class="q">$x=u(t)-u(t-1)$, $h=u(t)-u(t-2)$. Find $y=x*h$ with cases.</div>
+<div class="sol"><table><tr><th>$t$</th><th>overlap</th><th>$y$</th></tr>
+<tr><td>$\lt0$</td><td>none</td><td>0</td></tr><tr><td>$[0,1)$</td><td>$[0,t]$</td><td>$t$</td></tr><tr><td>$[1,2)$</td><td>all of $x$</td><td>1</td></tr><tr><td>$[2,3)$</td><td>$[t-2,1]$</td><td>$3-t$</td></tr><tr><td>$\ge3$</td><td>none</td><td>0</td></tr></table>
+<p>Check: area $1\cdot2=2$ ✔, starts at $0+0$, ends at $1+2$ ✔.</p></div></div>
+
+<div class="card"><div class="tag">3.3 · pulse into an RC-style system</div>
+<div class="q">$x=u(t)-u(t-1)$, $h=e^{-t}u(t)$. Find $y$.</div>
+<div class="sol"><ol>
+<li>$0\le t\lt1$: $\int_0^t e^{-(t-\tau)}d\tau=1-e^{-t}$</li>
+<li>$t\ge1$: $\int_0^1 e^{-(t-\tau)}d\tau=(e-1)e^{-t}$</li>
+<li>Shortcut check: step response $s=(1-e^{-t})u(t)$, so $y=s(t)-s(t-1)$. Same answer.</li></ol>
+<div class="trap">Check continuity at $t=1$: $1-e^{-1}=(e-1)e^{-1}$ ✔. Convolution of a pulse with a finite function never jumps.</div></div></div>
+
+<div class="card"><div class="tag">3.4 · shifted versions <b>hard</b></div>
+<div class="q">$x=u(t-1)$, $h=e^{-2t}u(t+1)$. Find $y$.</div>
+<div class="sol"><ol>
+<li>Rewrite $h=e^{2}\cdot e^{-2(t+1)}u(t+1)=e^2 g(t+1)$ with $g=e^{-2t}u(t)$.</li>
+<li>$u*g=\tfrac12(1-e^{-2t})u(t)$. Shifts add: $+1-1=0$.</li>
+<li>Direct check: $\int_1^{t+1}e^{-2(t-\tau)}d\tau$ for $t\ge0$.</li></ol>
+<div class="ans">$y=\tfrac{e^2}{2}(1-e^{-2t})\,u(t)$</div></div></div>
+
+<div class="card"><div class="tag">3.5 · triangle by sliding</div>
+<div class="q">$x=h=u(t)-u(t-2)$. Find $y$ and its peak.</div>
+<div class="sol"><div class="ans">$t$ on $[0,2)$, $4-t$ on $[2,4)$, else 0. Peak 2 at $t=2$.</div></div></div>
+
+<div class="card"><div class="tag">3.6 · convolve with step / impulses</div>
+<div class="q">(a) $[u(t)-u(t-2)]*u(t)$ (b) $e^{-t}u(t)*[\delta(t)-\delta(t-3)]$ (c) $u(t)*u(t)$</div>
+<div class="sol"><ol>
+<li>(a) running integral: $r(t)-r(t-2)$ (ramp up to 2 then flat)</li>
+<li>(b) $e^{-t}u(t)-e^{-(t-3)}u(t-3)$</li>
+<li>(c) $r(t)=t\,u(t)$</li></ol></div></div>
+
+<div class="card"><div class="tag">3.7 · step response ↔ impulse response</div>
+<div class="q">An LTI system has step response $s(t)=(1-e^{-3t})u(t)$. Find $h(t)$ and the response to $x=2u(t)-2u(t-1)$.</div>
+<div class="sol"><ol>
+<li>$h=s'=3e^{-3t}u(t)$ (the $\delta$ term vanishes since $s(0)=0$)</li>
+<li>Linearity + TI: $y=2s(t)-2s(t-1)$</li></ol>
+<div class="ans">$y=2(1-e^{-3t})u(t)-2(1-e^{-3(t-1)})u(t-1)$</div></div></div>
+
+<div class="card"><div class="tag">3.8 · flip the simpler one</div>
+<div class="q">$x=e^{-t}u(t)$, $h=u(t-1)-u(t-3)$. Which do you flip? Find $y$.</div>
+<div class="sol"><ol>
+<li>$y=\int h(\tau)x(t-\tau)d\tau=\int_1^3 e^{-(t-\tau)}u(t-\tau)d\tau$. Flip $x$, keep the box still.</li>
+<li>$t\lt1$: 0. $1\le t\lt3$: $\int_1^t e^{-(t-\tau)}d\tau=1-e^{-(t-1)}$.</li>
+<li>$t\ge3$: $\int_1^3 e^{-(t-\tau)}d\tau=e^{-t}(e^3-e)$.</li></ol></div></div>
+
+<h2 id="p4">4 · RLC → ODE</h2>
+<p class="sub">$v_R=Ri$, $v_L=LDi$, $i_C=CDv$. Pick unknowns, write KVL/KCL, eliminate everything except $x$ and $y$, clear fractions.</p>
+<div class="card"><div class="fig" data-fig="rlc_v"></div>
+<div class="sub">Series loop, voltage source $x$, $3\,\Omega$, $1$ H, $0.5$ F, current $i$. Questions 4.1–4.4 change only the output.</div></div>
+
+<div class="card"><div class="tag">4.1 · output = capacitor voltage</div>
+<div class="sol"><p>$i=\tfrac12Dy$, $x=3i+Di+y$ → $x=\tfrac32Dy+\tfrac12D^2y+y$.</p><div class="ans">$(D^2+3D+2)y=2x$</div></div></div>
+
+<div class="card"><div class="tag">4.2 · output = loop current</div>
+<div class="sol"><p>$x=3y+Dy+v_C$ with $Dv_C=2y$. Differentiate the KVL: $Dx=3Dy+D^2y+2y$.</p><div class="ans">$(D^2+3D+2)y=Dx$</div></div></div>
+
+<div class="card"><div class="tag">4.3 · output = resistor voltage</div>
+<div class="sol"><p>$y=3i$, so multiply 4.2 by 3.</p><div class="ans">$(D^2+3D+2)y=3Dx$</div></div></div>
+
+<div class="card"><div class="tag">4.4 · output = inductor voltage</div>
+<div class="sol"><p>$y=Di$, so apply $D$ to the RHS of 4.2.</p><div class="ans">$(D^2+3D+2)y=D^2x$</div>
+<div class="trap">Left side $Q(D)$ is the same for every output of the same circuit. Only $P(D)$ changes. Great sanity check.</div></div></div>
+
+<div class="card"><div class="tag">4.5 · parallel RLC, current source</div>
+<div class="q">Current source $x$ feeds $R=2\,\Omega$, $L=1$ H, $C=\tfrac12$ F all in parallel. Output $y$ = inductor current.</div>
+<div class="sol"><ol>
+<li>Same voltage $v$ across all. $v=L\,Dy=Dy$.</li>
+<li>KCL: $x=\tfrac{v}{2}+y+\tfrac12Dv=\tfrac12Dy+y+\tfrac12D^2y$.</li></ol>
+<div class="ans">$(D^2+D+2)y=2x$</div></div></div>
+
+<div class="card"><div class="tag">4.6 · two-node circuit <b>hard</b></div>
+<div class="q">Voltage source $x$ → series $R=1\,\Omega$ → node $v$. From the node to ground: $C=1$ F and $L=1$ H in parallel. Output $y=v$.</div>
+<div class="sol"><ol>
+<li>KCL at node: $x-y=Dy+i_L$ (current in through $R$ = out through $C$ and $L$).</li>
+<li>Inductor: $y=D\,i_L$. Differentiate the KCL to kill $i_L$: $Dx-Dy=D^2y+y$.</li></ol>
+<div class="ans">$(D^2+D+1)y=Dx$</div></div></div>
+
+<div class="card"><div class="tag">4.7 · L in series, RC to ground</div>
+<div class="q">Voltage source $x$ → series $L=1$ H → node; from node to ground $R=1\,\Omega$ and $C=1$ F in parallel. Output $y$ = node voltage.</div>
+<div class="sol"><ol>
+<li>Inductor current: $i_L=y+Dy$ (through $R$ plus through $C$).</li>
+<li>KVL: $x=D\,i_L+y=Dy+D^2y+y$.</li></ol>
+<div class="ans">$(D^2+D+1)y=x$</div></div></div>
+
+<div class="card"><div class="tag">4.8 · first-order variants</div>
+<div class="q">(a) Source $x$, series $R$, $C$; $y=v_C$. (b) Same, $y=i$. (c) Source $x$, series $R$, $L$; $y=i$. (d) Same, $y=v_L$.</div>
+<div class="sol"><ol>
+<li>(a) $(RCD+1)y=x$</li><li>(b) $(RCD+1)y=CDx$</li><li>(c) $(LD+R)y=x$</li><li>(d) $(LD+R)y=LDx$</li></ol></div></div>
+
+<h2 id="p5">5 · Zero-input response</h2>
+<p class="sub">Use only $Q(D)$: roots → modes → fit ICs. Distinct $e^{\lambda t}$, repeated $(A+Bt)e^{\lambda t}$, complex $\alpha\pm j\beta$ → $e^{\alpha t}(A\cos\beta t+B\sin\beta t)$.</p>
+
+<div class="card"><div class="tag">5.1 · repeated root</div>
+<div class="q">$y''+4y'+4y=0$, $y(0)=1$, $y'(0)=0$.</div>
+<div class="sol"><ol><li>$\lambda=-2$ twice → $(A+Bt)e^{-2t}$</li><li>$A=1$; $y'(0)=B-2A=0$ → $B=2$</li></ol>
+<div class="ans">$y=(1+2t)e^{-2t}$</div></div></div>
+
+<div class="card"><div class="tag">5.2 · complex roots</div>
+<div class="q">$y''+2y'+5y=0$, $y(0)=2$, $y'(0)=0$.</div>
+<div class="sol"><ol><li>$\lambda=-1\pm2j$ → $e^{-t}(A\cos2t+B\sin2t)$</li><li>$A=2$; $y'(0)=-A+2B=0$ → $B=1$</li></ol>
+<div class="ans">$y=e^{-t}(2\cos2t+\sin2t)$</div>
+<div class="trap">$y'(0)=\alpha A+\beta B$. Forgetting the $\beta$ from differentiating $\sin\beta t$ is the classic slip.</div></div></div>
+
+<div class="card"><div class="tag">5.3 · third order with a zero root</div>
+<div class="q">$y'''+3y''+2y'=0$, $y(0)=0$, $y'(0)=1$, $y''(0)=-1$.</div>
+<div class="sol"><ol><li>$\lambda(\lambda+1)(\lambda+2)$ → $A+Be^{-t}+Ce^{-2t}$</li>
+<li>$A+B+C=0$, $-B-2C=1$, $B+4C=-1$ → $C=0$, $B=-1$, $A=1$</li></ol>
+<div class="ans">$y=1-e^{-t}$</div><div class="trap">Root 0 gives a constant mode. Don't drop it.</div></div></div>
+
+<div class="card"><div class="tag">5.4 · ICs from a circuit <b>likely</b></div>
+<div class="q">Circuit 4.1 with the source off, $v_C(0)=1$ V, $i(0)=1$ A. Find $v_C(t)$.</div>
+<div class="sol"><ol><li>$y(0)=1$. $y'(0)=i(0)/C=2$.</li><li>Roots $-1,-2$: $A+B=1$, $-A-2B=2$ → $B=-3$, $A=4$.</li></ol>
+<div class="ans">$v_C=4e^{-t}-3e^{-2t}$</div>
+<div class="trap">If the output is the current instead, $y(0)=i(0)$ and $y'(0)$ comes from KVL at $t=0$: $L\,i'(0)=-Ri(0)-v_C(0)$.</div></div></div>
+
+<div class="card"><div class="tag">5.5 · current as output</div>
+<div class="q">Same circuit and ICs, find $i(t)$.</div>
+<div class="sol"><ol><li>$i(0)=1$. $i'(0)=-3(1)-1=-4$.</li><li>$A+B=1$, $-A-2B=-4$ → $B=3$, $A=-2$.</li></ol>
+<div class="ans">$i=-2e^{-t}+3e^{-2t}$</div><p>Check: $C\,v_C'=\tfrac12(-4e^{-t}+6e^{-2t})=i$ ✔.</p></div></div>
+
+<div class="card"><div class="tag">5.6 · undamped</div>
+<div class="q">$y''+4y=0$, $y(0)=0$, $y'(0)=2$.</div>
+<div class="sol"><div class="ans">$\lambda=\pm2j$ → $y=\sin2t$</div></div></div>
+
+<div class="card"><div class="tag">5.7 · reverse question</div>
+<div class="q">For $y''+3y'+2y=0$, which ICs make the response exactly $e^{-2t}$? What equation has ZIR $3e^{-t}+te^{-t}$?</div>
+<div class="sol"><ol><li>$y(0)=1$, $y'(0)=-2$.</li><li>Repeated root $-1$: $(D+1)^2y=0$, i.e. $y''+2y'+y=0$, with $y(0)=3$, $y'(0)=-3+1=-2$.</li></ol></div></div>
+
+<div class="card"><div class="tag">5.8 · RHS distractor <b>trap</b></div>
+<div class="q">$(D^2+5D+6)y=(D+7)x$, $y(0)=0$, $y'(0)=1$. Find the zero-input response.</div>
+<div class="sol"><ol><li>Ignore $P(D)$ completely. Roots $-2,-3$.</li><li>$A+B=0$, $-2A-3B=1$ → $B=-1$, $A=1$.</li></ol>
+<div class="ans">$y=e^{-2t}-e^{-3t}$</div></div></div>
+
+<h2 id="mix">Mixed (how he chains topics)</h2>
+
+<div class="card"><div class="tag">M.1 · circuit → ODE → ZIR</div>
+<div class="q">Parallel RLC of 4.5 with source off, $i_L(0)=0$, $v(0)=2$ V. Find $i_L(t)$.</div>
+<div class="sol"><ol><li>$y''+y'+2y=0$, roots $-\tfrac12\pm j\tfrac{\sqrt7}{2}$.</li>
+<li>$y(0)=0$; $y'(0)=v(0)/L=2$.</li><li>$A=0$, $\tfrac{\sqrt7}{2}B=2$ → $B=\tfrac{4}{\sqrt7}$.</li></ol>
+<div class="ans">$i_L=\tfrac{4}{\sqrt7}e^{-t/2}\sin\!\big(\tfrac{\sqrt7}{2}t\big)$</div></div></div>
+
+<div class="card"><div class="tag">M.2 · steps + convolution</div>
+<div class="q">$h=e^{-t}u(t)$. Input is the staircase $2u(t)-3u(t-1)+u(t-3)$. Find $y$.</div>
+<div class="sol"><ol><li>$s=(1-e^{-t})u(t)$.</li><li>$y=2s(t)-3s(t-1)+s(t-3)$.</li></ol></div></div>
+
+<div class="card"><div class="tag">M.3 · properties of a convolution system</div>
+<div class="q">$y=x*h$ with $h=e^{-t}u(t+1)$. Linear? TI? Causal? At rest?</div>
+<div class="sol"><table><tr><th>Lin</th><th>TI</th><th>Causal</th><th>At rest</th></tr><tr><td>✔</td><td>✔</td><td>✘</td><td>✘</td></tr></table>
+<p>Any convolution is LTI. Causal iff $h(t)=0$ for $t\lt0$; here $h$ is on for $t\gt-1$.</p></div></div>
+
+</main><script>
+document.body.classList.add('quiz');
+document.querySelectorAll('.fig').forEach(f=>f.innerHTML=(window.CIRC||{})[f.dataset.fig]||'');
+const qz=document.getElementById('qz');
+qz.onclick=()=>{const on=document.body.classList.toggle('quiz');qz.classList.toggle('on',on);qz.textContent=on?'Hide answers':'Show answers';document.querySelectorAll('.sol').forEach(s=>s.classList.remove('show'))};
+document.querySelectorAll('.sol').forEach(s=>s.onclick=()=>s.classList.toggle('show'));
+</script></body></html>

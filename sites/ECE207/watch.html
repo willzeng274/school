@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECE 207 · Watch</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{--bg:#111113;--card:#1b1b1e;--line:#2c2c31;--fg:#e8e8ea;--mu:#8b8b93;--a:#7aa2ff;--b:#ff9e64;--c:#9ece6a;--d:#f7768e;--e:#bb9af7;--m:#5c5c66}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:15px;font-weight:650;margin:0 8px 0 0;white-space:nowrap}
+select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:#44444c}
+button:disabled{opacity:.35;cursor:default}
+select{max-width:46vw}
+#tag{color:var(--mu);font-size:13px;margin-left:auto;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:14px;padding:14px;height:calc(100% - 55px)}
+#left{display:flex;flex-direction:column;gap:12px;min-height:0}
+#q{background:var(--card);border-radius:12px;padding:12px 16px}
+#stage{flex:1;min-height:0;background:#161619;border:1px solid var(--line);border-radius:12px;display:flex;cursor:pointer}
+#stage svg{width:100%;height:100%}
+#ctl{display:flex;gap:8px;align-items:center;justify-content:center}
+#ctl button{min-width:92px;padding:8px 14px}
+#next{background:#2a3555;border-color:#3b4a75}
+#cnt{color:var(--mu);font-variant-numeric:tabular-nums;min-width:56px;text-align:center}
+#steps{overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+.st{display:flex;gap:10px;padding:10px 12px;border-radius:11px;opacity:.45;transition:opacity .3s}
+.st.on{opacity:1;background:var(--card)}
+.st b{font-weight:620}
+.tx{color:#cfcfd5;margin-top:2px}
+.n{flex:none;width:22px;height:22px;border-radius:50%;background:#26262b;color:var(--mu);font-size:12px;display:grid;place-items:center;margin-top:2px}
+.st.on .n{background:var(--a);color:#0d1020}
+.next{color:var(--mu);font-style:italic;padding:8px 12px}
+.next.done{color:var(--c)}
+.katex{font-size:1.04em}
+/* svg */
+.ax{stroke:#55555e;stroke-width:1.3}
+.mk.ax{fill:#55555e}.mk.a{fill:var(--a)}.mk.b{fill:var(--b)}.mk.c{fill:var(--c)}.mk.d{fill:var(--d)}.mk.e{fill:var(--e)}.mk.m{fill:var(--m)}
+.ln{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ln.a{stroke:var(--a)}.ln.b{stroke:var(--b)}.ln.c{stroke:var(--c)}.ln.d{stroke:var(--d)}.ln.e{stroke:var(--e)}.ln.m{stroke:var(--m)}.ln.w{stroke:#d6d6dc}
+.ln.thick{stroke-width:5.5}.ln.thin{stroke-width:1.6}.dash{stroke-dasharray:6 6}
+.lb{fill:#d4d4da;font:15px -apple-system,system-ui,sans-serif}
+.lb.sm{font-size:12.5px}.lb.big{font-size:20px;font-weight:600}.lb.xl{font-size:24px;font-weight:650}
+.lb.mu{fill:var(--mu)}.lb.a{fill:var(--a)}.lb.b{fill:var(--b)}.lb.c{fill:var(--c)}.lb.d{fill:var(--d)}.lb.e{fill:var(--e)}
+.ar{stroke:none}.ar.a{fill:rgba(122,162,255,.25)}.ar.b{fill:rgba(255,158,100,.25)}.ar.c{fill:rgba(158,206,106,.32)}.ar.d{fill:rgba(247,118,142,.28)}
+.nd{fill:#1d1d21;stroke:#55555e;stroke-width:2}.nd.a{stroke:var(--a)}.nd.b{stroke:var(--b)}.nd.c{stroke:var(--c)}.nd.d{stroke:var(--d)}
+.bx{fill:#202024;stroke:#3a3a42;stroke-width:1.4}.bx.a{fill:rgba(122,162,255,.18);stroke:var(--a)}.bx.b{fill:rgba(255,158,100,.18);stroke:var(--b)}.bx.c{fill:rgba(158,206,106,.2);stroke:var(--c)}.bx.d{fill:rgba(247,118,142,.2);stroke:var(--d)}
+.br.a{fill:rgba(122,162,255,.55)}.br.b{fill:rgba(255,158,100,.6)}.br.c{fill:rgba(158,206,106,.6)}.br.d{fill:rgba(247,118,142,.6)}.br.m{fill:#3a3a42}
+.dt.a{fill:var(--a)}.dt.b{fill:var(--b)}.dt.c{fill:var(--c)}.dt.d{fill:var(--d)}.dt.w{fill:#e8e8ea}
+.fresh{animation:fade .5s ease both}
+.fresh .ln:not(.dash){stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s ease .05s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}}
+@media (max-width:820px){main{grid-template-columns:1fr;height:auto}#stage{height:56vw;min-height:260px}#steps{max-height:none}header{flex-wrap:wrap}#tag{display:none}}
+</style>
+</head>
+<body data-course="207">
+<header>
+  <h1>ECE 207 · Watch</h1>
+  <button id="pp" title="Previous problem (↑)">↑</button>
+  <select id="pick"></select>
+  <button id="np" title="Next problem (↓)">↓</button>
+  <span id="tag"></span>
+</header>
+<main>
+  <section id="left">
+    <div id="q"></div>
+    <div id="stage"></div>
+    <div id="ctl">
+      <button id="prev">← Back</button>
+      <span id="cnt"></span>
+      <button id="next">Next →</button>
+      <button id="replay" title="Replay step (r)">↻</button>
+    </div>
+  </section>
+  <section id="steps"></section>
+</main>
+<script>
+// Step-through animated worked problems. Data files push onto window.PROBLEMS; this file supplies SVG helpers and the player.
+window.PROBLEMS = [];
+const r1 = v => Math.round(v * 10) / 10;
+function T(x, y, s, c = '', a = 'middle') { return `<text class="lb ${c}" x="${r1(x)}" y="${r1(y)}" text-anchor="${a}">${s}</text>`; }
+function L(x1, y1, x2, y2, c = 'm', arrow) {
+  return `<line class="ln ${c}" pathLength="1" x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}"${arrow ? ` marker-end="url(#ar-${arrow})"` : ''}/>`;
+}
+function box(x, y, w, h, c = '') { return `<rect class="bx ${c}" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="6"/>`; }
+function node(x, y, s, c = '') { return `<circle class="nd ${c}" cx="${x}" cy="${y}" r="22"/>` + T(x, y + 5, s, c); }
+function edge(x1, y1, x2, y2, lab = '', c = 'm') {
+  const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+  const s = L(x1 + ux * 24, y1 + uy * 24, x2 - ux * 24, y2 - uy * 24, c);
+  return lab ? s + T((x1 + x2) / 2 + uy * 16, (y1 + y2) / 2 - ux * 16 + 5, lab, c === 'm' ? '' : c) : s;
+}
+// Data-space plot inside box [x, y, w, h].
+function plot(bx, by, bw, bh, xr, yr) {
+  const X = x => bx + (x - xr[0]) / (xr[1] - xr[0]) * bw;
+  const Y = y => by + bh - (y - yr[0]) / (yr[1] - yr[0]) * bh;
+  const o = {X, Y};
+  const path = pts => pts.map(([x, y], i) => (i ? 'L' : 'M') + r1(X(x)) + ' ' + r1(Y(y))).join('');
+  const pl = c => c.includes('dash') ? '' : ' pathLength="1"';
+  o.axes = (xl = 't', xt = [], yt = [], yl = '') => {
+    const y0 = Y(Math.max(yr[0], Math.min(yr[1], 0))), x0 = X(Math.max(xr[0], Math.min(xr[1], 0)));
+    let s = `<line class="ax" x1="${bx}" y1="${r1(y0)}" x2="${bx + bw}" y2="${r1(y0)}" marker-end="url(#ar-ax)"/>`
+      + `<line class="ax" x1="${r1(x0)}" y1="${by + bh}" x2="${r1(x0)}" y2="${by}" marker-end="url(#ar-ax)"/>`
+      + T(bx + bw + 6, y0 + 5, xl, 'mu', 'start') + (yl ? T(x0 + 8, by + 4, yl, 'mu', 'start') : '');
+    for (const t of xt) {
+      const [v, l] = Array.isArray(t) ? t : [t, t];
+      s += `<line class="ax" x1="${r1(X(v))}" y1="${r1(y0 - 4)}" x2="${r1(X(v))}" y2="${r1(y0 + 4)}"/>` + T(X(v), y0 + 20, l, 'mu sm');
+    }
+    for (const t of yt) {
+      const [v, l] = Array.isArray(t) ? t : [t, t];
+      s += `<line class="ax" x1="${r1(x0 - 4)}" y1="${r1(Y(v))}" x2="${r1(x0 + 4)}" y2="${r1(Y(v))}"/>` + T(x0 - 8, Y(v) + 5, l, 'mu sm', 'end');
+    }
+    return s;
+  };
+  o.curve = (f, a, b, c = 'a', n = 240) => {
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; pts.push([x, f(x)]); }
+    return `<path class="ln ${c}"${pl(c)} d="${path(pts)}"/>`;
+  };
+  o.poly = (pts, c = 'a') => `<path class="ln ${c}"${pl(c)} d="${path(pts)}"/>`;
+  o.area = (f, a, b, c = 'a', n = 160) => {
+    if (b <= a) return '';
+    const pts = [[a, 0]];
+    for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; pts.push([x, f(x)]); }
+    pts.push([b, 0]);
+    return `<path class="ar ${c}" d="${path(pts)}Z"/>`;
+  };
+  o.imp = (x, h, c = 'a', lab = '') => L(X(x), Y(0), X(x), Y(h), c, c) + (lab ? T(X(x) + 8, Y(h) + (h > 0 ? 4 : 14), lab, c, 'start') : '');
+  o.vl = (x, c = 'm') => `<line class="ln ${c} dash" x1="${r1(X(x))}" y1="${by}" x2="${r1(X(x))}" y2="${by + bh}"/>`;
+  o.dot = (x, y, c = 'a') => `<circle class="dt ${c}" cx="${r1(X(x))}" cy="${r1(Y(y))}" r="5"/>`;
+  o.t = (x, y, s, c = '', a = 'middle') => T(X(x), Y(y), s, c, a);
+  o.bar = (x, v, w, c = 'a') => `<rect class="br ${c}" x="${r1(X(x - w / 2))}" y="${r1(Math.min(Y(v), Y(0)))}" width="${r1(X(x + w / 2) - X(x - w / 2))}" height="${r1(Math.abs(Y(v) - Y(0)))}"/>`;
+  return o;
+}
+
+addEventListener('DOMContentLoaded', () => {
+  const P = window.PROBLEMS, key = 'watch-' + document.body.dataset.course, $ = id => document.getElementById(id);
+  const DEFS = '<defs>' + ['ax', 'a', 'b', 'c', 'd', 'e', 'm'].map(c =>
+    `<marker id="ar-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk ${c}"/></marker>`).join('') + '</defs>';
+  let pi = Math.min(+localStorage[key] || 0, P.length - 1), k = 0, raf = 0;
+  const sel = $('pick');
+  sel.innerHTML = P.map((p, i) => `<option value="${i}">${i + 1}. ${p.title}</option>`).join('');
+  const tex = el => window.renderMathInElement && renderMathInElement(el, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});
+
+  function animate(p, s) {
+    cancelAnimationFrame(raf);
+    const g = document.getElementById('dyn');
+    if (!p.dyn || !g) return;
+    if (!Array.isArray(s.at)) { g.innerHTML = p.dyn(s.at, k); return; }
+    const [a, b] = s.at, ms = s.ms || 2800, t0 = performance.now();
+    const tick = now => {
+      const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+      g.innerHTML = p.dyn(a + (b - a) * e, k);
+      if (u < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  function render(fresh = true) {
+    const p = P[pi], st = p.steps;
+    localStorage[key] = pi;
+    sel.value = pi;
+    $('tag').textContent = p.tag || '';
+    $('q').innerHTML = p.q;
+    let g = '';
+    for (const [s, v, e] of p.items) {
+      if (s > k || (e != null && k > e)) continue;
+      const body = typeof v === 'function' ? v(k) : v;
+      g += s === k && fresh ? `<g class="fresh">${body}</g>` : body;
+    }
+    $('stage').innerHTML = `<svg viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="xMidYMid meet">${DEFS}${g}<g id="dyn"></g></svg>`;
+    $('steps').innerHTML = st.slice(0, k + 1).map((s, i) =>
+      `<div class="st${i === k ? ' on' : ''}"><span class="n">${i + 1}</span><div><b>${s.h}</b><div class="tx">${s.t || ''}</div></div></div>`).join('')
+      + (k < st.length - 1 ? `<div class="next">${st[k + 1].q ? 'Think first: ' + st[k + 1].q : 'Next step →'}</div>` : '<div class="next done">Done. Try it again from memory.</div>');
+    $('cnt').textContent = `${k + 1} / ${st.length}`;
+    $('prev').disabled = k === 0;
+    $('next').disabled = k === st.length - 1;
+    tex($('q')); tex($('steps'));
+    const on = $('steps').querySelector('.on');
+    if (on) on.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    animate(p, st[k]);
+  }
+  const go = d => { const n = k + d; if (n >= 0 && n < P[pi].steps.length) { k = n; render(d > 0); } };
+  const pick = i => { pi = (i + P.length) % P.length; k = 0; render(); };
+  $('prev').onclick = () => go(-1);
+  $('next').onclick = () => go(1);
+  $('replay').onclick = () => render(true);
+  $('pp').onclick = () => pick(pi - 1);
+  $('np').onclick = () => pick(pi + 1);
+  sel.onchange = () => pick(+sel.value);
+  $('stage').onclick = () => go(1);
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key === 'ArrowDown' || e.key === 'j') pick(pi + 1);
+    else if (e.key === 'ArrowUp' || e.key === 'k') pick(pi - 1);
+    else if (e.key === 'r') render(true);
+  });
+  render();
+});
+
+// ECE 207 problems built from Oleg's F25 midterm, the S26 sample midterm and HA 2.
+(() => {
+const R = String.raw, add = p => PROBLEMS.push(p);
+
+// L / TI / causal with an integral (Oleg F25 Q1)
+const sp = plot(60, 40, 620, 180, [-1, 8], [-.3, 1.45]);
+const xin = t => .55 + .35 * Math.sin(1.1 * t);
+const res = (x, s, c) => box(x, 270, 180, 56, c) + T(x + 90, 305, s, c + ' big');
+add({
+  title: 'Linear? Time-invariant? Causal? (integral + delay)', tag: 'Oleg F25 Q1 (30%)', w: 720, h: 350,
+  q: R`$y(t)=\displaystyle\int_{t-1}^{t+1}x(\tau)\,d\tau+2x(t-3)$. Determine whether the system is linear, time-invariant and causal.`,
+  items: [
+    [0, sp.axes('τ', [1, 2, 3, 4, 5, 6, 7], []) + sp.curve(xin, -1, 8, 'm') + sp.t(-.6, 1.05, 'x(τ)', 'mu', 'start') + sp.vl(5, 'w') + sp.t(5.15, 1.38, 'now: t = 5', '', 'start')],
+    [0, sp.area(xin, 4, 6, 'a') + sp.t(4.85, 1.12, 'window [t−1, t+1]', 'a', 'end') + sp.dot(2, xin(2), 'b') + sp.t(2, 1.12, 'x(t − 3)', 'b')],
+    [1, res(80, 'Linear ✓', 'c')],
+    [2, res(270, 'Time-inv ✓', 'c')],
+    [3, sp.area(xin, 5, 6, 'd') + sp.t(6.6, .3, 'future!', 'd') + res(460, 'Causal ✗', 'd')],
+  ],
+  steps: [
+    {h: 'Read what y(t) needs', t: R`At time $t$ the integral uses $x$ on $[t-1,\,t+1]$ (blue window); the second term uses $x(t-3)$ (orange dot).`},
+    {h: 'Linear', q: 'is there a constant, a square, or an x multiplying x?', t: R`Input $ax_1+bx_2$: the integral and the delay both split, so the output is $ay_1+by_2$. Linear.`},
+    {h: 'Time-invariant', t: R`Shifted input $x(t-T)$: $\int_{t-1}^{t+1}x(\tau-T)d\tau+2x(t-3-T)$. Let $\sigma=\tau-T$: $\int_{t-T-1}^{t-T+1}x(\sigma)d\sigma+2x(t-T-3)=y(t-T)$. Same, so TI. The limits only contain $t\pm$ const.`},
+    {h: 'Causal', t: R`The upper limit $t+1$ needs input from the future, so NOT causal. Oleg's version $\int_{t-2}^{t}x\,d\tau+x(t-1)$ only looks back, so it IS causal.`},
+    {h: 'How to write it up (10 marks each)', t: R`State the test, compute both sides, conclude. For TI always show the substitution $\sigma=\tau-T$.`},
+  ],
+});
+
+// Two-loop RLC -> ODE -> zero-input with physical ICs (Oleg F25 Q2)
+const zigH = 'M150 80 L158 68 L174 92 L190 68 L206 92 L222 68 L238 92 L250 80';
+const zigV = 'M640 150 L652 160 L628 175 L652 190 L628 205 L652 220 L628 235 L640 245';
+const humps = 'M430 80 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0';
+const pth = (d, c = 'w') => `<path class="ln ${c}" pathLength="1" d="${d}"/>`;
+const plates = c => `<line class="ln ${c}" x1="305" y1="192" x2="355" y2="192"/><line class="ln ${c}" x1="305" y1="208" x2="355" y2="208"/>`;
+add({
+  title: 'Two-loop RLC → ODE → zero-input (physical ICs)', tag: 'Oleg F25 Q2 (35%)', w: 760, h: 450,
+  q: R`Source $v$, then $R_1=1\,\Omega$ to node $e$. From $e$: a shunt $C=\tfrac12$ F to ground, and a branch $L=1$ H in series with $R_2=1\,\Omega$; output is the current $i$ through $R_2$. (a) ODE relating $v$ and $i$. (b) Zero-input response with $i_L(0^-)=1$ A, $v_C(0^-)=3$ V. (c) Stable?`,
+  items: [
+    [0, pth('M80 174 V80 H150') + pth(zigH) + pth('M250 80 H430') + pth(humps) + pth('M550 80 H640 V150') + pth(zigV) + pth('M640 245 V320 H80 V226')
+      + pth('M330 80 V192') + plates('w') + pth('M330 208 V320') + '<circle class="nd" cx="80" cy="200" r="26"/>' + T(80, 194, '+', 'sm') + T(80, 216, '−', 'sm')
+      + T(42, 205, 'v', '', 'end') + `<circle class="dt b" cx="330" cy="80" r="6"/>` + T(330, 60, 'e', 'b big')
+      + T(200, 50, 'R₁ = 1', 'mu') + T(490, 50, 'L = 1', 'mu') + T(368, 205, 'C = ½', 'mu', 'start') + T(668, 203, 'R₂ = 1', 'mu', 'start')
+      + L(612, 170, 612, 228, 'c', 'c') + T(598, 205, 'i', 'c big', 'end')],
+    [1, pth(humps, 'b thick') + pth(zigV, 'b thick') + T(505, 130, 'e = (D + 1) i', 'b big')],
+    [2, plates('c thick') + pth(zigH, 'e thick') + T(95, 140, 'v − e = ½De + i', 'big', 'start')],
+    [3, T(380, 368, '(D² + 3D + 4) i = 2v', 'xl a')],
+    [4, T(380, 402, 'i(0) = 1,   i′(0) = (v_C − R₂ i)/L = (3 − 1)/1 = 2', 'c')],
+    [5, T(380, 432, 'λ = (−3 ± j√7)/2,  Re = −1.5  →  asymptotically + BIBO stable', 'e')],
+  ],
+  steps: [
+    {h: 'One unknown node → node voltage e', t: R`Only one non-ground node, so one KCL does it. Oleg's version had an extra resistor in the shunt branch; same method, the branch current is just $e/(R+\frac{1}{CD})$.`},
+    {h: 'Right branch: L and R₂ in series carry i', t: R`$e=(LD+R_2)\,i=(D+1)\,i$.`},
+    {h: 'KCL at e: in = out', q: 'what current comes in through R₁, and where does it go?', t: R`$\frac{v-e}{R_1}=C\,De+i\ \Rightarrow\ v-e=\tfrac12De+i$.`},
+    {h: 'Eliminate e', t: R`$v=(1+\tfrac D2)e+i=(1+\tfrac D2)(D+1)\,i+i$. Multiply by 2: $(D^2+3D+4)\,i=2v$. Order 2 = two storage elements ✓.`},
+    {h: 'The trap: turn physical ICs into i(0), i′(0)', t: R`$i(0^-)=i_L(0^-)=1$. Inductor law $L\,Di=e-R_2i$ with $e=v_C$: $\ i'(0^-)=\frac{3-1\cdot1}{1}=2$. Inductor current and capacitor voltage can't jump.`},
+    {h: 'Roots and stability', t: R`$\lambda^2+3\lambda+4=0\Rightarrow\lambda=-\frac32\pm j\frac{\sqrt7}{2}$. Both in the left half-plane: asymptotically stable, hence BIBO stable.`},
+    {h: 'Fit the constants', t: R`$i_0=e^{-1.5t}\left(A\cos\tfrac{\sqrt7}{2}t+B\sin\tfrac{\sqrt7}{2}t\right)$. $A=1$; $\ -1.5A+\tfrac{\sqrt7}{2}B=2\Rightarrow B=\sqrt7$. So $i_0(t)=e^{-1.5t}\big(\cos\tfrac{\sqrt7}{2}t+\sqrt7\sin\tfrac{\sqrt7}{2}t\big)$, $t\ge0$.`},
+  ],
+});
+
+// Convolution + derivative property (HA 2 Q2)
+const ux = t => t >= 1 && t < 3 ? 1 : 0;
+const yv = t => t < 1 ? 0 : t < 3 ? (1 - Math.exp(-2 * (t - 1))) / 2 : (Math.exp(-2 * (t - 3)) - Math.exp(-2 * (t - 1))) / 2;
+const gv = t => (t >= 1 ? Math.exp(-2 * (t - 1)) : 0) - (t >= 3 ? Math.exp(-2 * (t - 3)) : 0);
+const P1 = plot(70, 20, 600, 110, [-.3, 6], [-1.3, 1.4]), P2 = plot(70, 165, 600, 110, [-.3, 6], [-.08, .6]), P3 = plot(70, 310, 600, 115, [-.3, 6], [-1.15, 1.15]);
+add({
+  title: 'Convolution, then (dx/dt) ∗ h = dy/dt', tag: 'HA 2 Q2 style', w: 740, h: 465,
+  q: R`$x(t)=u(t-1)-u(t-3)$, $h(t)=e^{-2t}u(t)$. (a) $y=x*h$. (b) $g=\frac{dx}{dt}*h$. (c) How is $g$ related to $y$?`,
+  items: [
+    [0, P1.axes('t', [1, 2, 3, 4, 5]) + P1.curve(ux, -.3, 6, 'w') + P1.t(2, 1.15, 'x(t)', '') + P1.curve(t => t < 0 ? 0 : Math.exp(-2 * t), -.3, 6, 'm dash') + P1.t(.35, .8, 'h', 'mu', 'start')],
+    [1, P2.axes('t', [1, 2, 3, 4, 5]) + P2.curve(yv, -.3, 3, 'a') + P2.t(2, .52, '½(1 − e^−2(t−1))', 'a')],
+    [2, P2.curve(yv, 3, 6, 'a') + P2.t(4.6, .3, '½(e^−2(t−3) − e^−2(t−1))', 'a')],
+    [3, P1.imp(1, 1, 'c', '+δ(t−1)') + P1.imp(3, -1, 'd', '−δ(t−3)')],
+    [4, P3.axes('t', [1, 2, 3, 4, 5]) + P3.curve(gv, -.3, 6, 'c') + P3.t(4.4, .6, 'g = h(t−1) − h(t−3)', 'c')],
+    [5, T(370, 455, 'g(t) = dy/dt   (g is the slope of the blue curve)', 'big e')],
+  ],
+  steps: [
+    {h: 'Sketch both signals', t: R`$x$ is a pulse on $[1,3)$; $h$ is a decaying exponential (dashed).`},
+    {h: 'Flip and slide: 1 ≤ t < 3', q: 'which part of the pulse overlaps the flipped h?', t: R`$t\lt1$: $y=0$. For $1\le t\lt 3$ the overlap is $[1,t]$: $y=\int_1^t e^{-2(t-\tau)}d\tau=\tfrac12\big(1-e^{-2(t-1)}\big)$.`},
+    {h: 't ≥ 3: the whole pulse overlaps', t: R`$y=\int_1^3e^{-2(t-\tau)}d\tau=\tfrac12\big(e^{-2(t-3)}-e^{-2(t-1)}\big)$. Continuous at $t=3$ ✓.`},
+    {h: 'Differentiate x', t: R`Steps become impulses: $\frac{dx}{dt}=\delta(t-1)-\delta(t-3)$.`},
+    {h: 'Impulses copy h', t: R`$g=h(t-1)-h(t-3)=e^{-2(t-1)}u(t-1)-e^{-2(t-3)}u(t-3)$. No integral needed.`},
+    {h: 'Relation: g = dy/dt', t: R`$(x*h)'=x'*h$. Check on $[1,3)$: $\frac{d}{dt}\tfrac12(1-e^{-2(t-1)})=e^{-2(t-1)}$ ✓. Exam use: compute the easy one, integrate to get the other, or use it to check your answer.`},
+  ],
+});
+
+// Signal properties (S26 sample midterm Q1)
+const es = plot(60, 40, 620, 250, [-4, 4], [-.75, 1.15]);
+const x4 = t => t < 0 ? 0 : Math.exp(-t);
+add({
+  title: 'Periodic? Energy, power, even/odd parts', tag: 'Sample midterm Q1', w: 740, h: 400,
+  q: R`$x(t)=e^{-t}u(t)$. (a) Periodic? (b) Energy. (c) Average power. (d) Even and odd parts.`,
+  items: [
+    [0, es.axes('t', [-3, -2, -1, 1, 2, 3], [[1, '1'], [.5, '½'], [-.5, '−½']]) + es.curve(x4, -4, 4, 'w') + es.t(.5, 1.06, 'x(t) = e^−t u(t)', '', 'start')],
+    [1, T(370, 340, 'not periodic: zero for t negative, nonzero after', 'mu')],
+    [2, es.area(t => x4(t) ** 2, 0, 4, 'a') + es.t(2.2, .55, 'E = ∫ e^−2t dt = ½', 'a')],
+    [3, T(370, 372, 'finite energy  →  P = 0', 'big')],
+    [4, es.curve(t => x4(-t), -4, 4, 'm dash') + es.t(-2.6, .6, 'x(−t)', 'mu')],
+    [5, es.curve(t => .5 * Math.exp(-Math.abs(t)), -4, 4, 'c') + es.t(-1.3, .5, 'xₑ = ½e^−|t|', 'c', 'end')],
+    [6, es.curve(t => t > 0 ? .5 * Math.exp(-t) : t < 0 ? -.5 * Math.exp(t) : 0, -4, 4, 'b') + es.t(-1.2, -.55, 'xₒ = ½ sgn(t) e^−|t|', 'b', 'end')],
+  ],
+  steps: [
+    {h: 'Sketch first', t: R`Jumps to 1 at $t=0$, then decays.`},
+    {h: 'Periodic?', t: R`$x(t+T)=x(t)$ for all $t$ is impossible: it's 0 for $t\lt 0$ and positive after. Not periodic.`},
+    {h: 'Energy = area under |x|²', t: R`$E=\int_0^\infty e^{-2t}dt=\tfrac12$. Square first, then integrate.`},
+    {h: 'Power', q: 'energy is finite, so what is the power?', t: R`$P=\lim\frac1T\int|x|^2=0$ when $E$ is finite. Periodic signals go the other way: $E=\infty$, so compute $P$ over one period.`},
+    {h: 'Flip it', t: R`$x(-t)=e^{t}u(-t)$.`},
+    {h: 'Even part', t: R`$x_e=\tfrac12[x(t)+x(-t)]=\tfrac12e^{-|t|}$.`},
+    {h: 'Odd part', t: R`$x_o=\tfrac12[x(t)-x(-t)]=\tfrac12\,\mathrm{sgn}(t)\,e^{-|t|}$. Check: $x_e+x_o=x$ and $x_o(0)=0$.`},
+  ],
+});
+})();
+
+// ECE 207 animated worked problems.
+(() => {
+const R = String.raw, add = p => PROBLEMS.push(p);
+const tri = t => t >= 0 && t <= 1 ? t : t > 1 && t <= 2 ? 2 - t : 0;
+const rect = (P, a, b, c, h = 1) => P.poly([[a, 0], [a, h], [b, h], [b, 0]], c);
+const cross = (x, y, c = 'd') => L(x - 7, y - 7, x + 7, y + 7, c) + L(x - 7, y + 7, x + 7, y - 7, c);
+const splane = (cx, cy) => `<line class="ax" x1="${cx - 100}" y1="${cy}" x2="${cx + 70}" y2="${cy}" marker-end="url(#ar-ax)"/><line class="ax" x1="${cx}" y1="${cy + 95}" x2="${cx}" y2="${cy - 95}" marker-end="url(#ar-ax)"/>`
+  + T(cx + 76, cy + 5, 'Re', 'mu sm', 'start') + T(cx + 6, cy - 98, 'Im', 'mu sm', 'start') + T(cx - 15, cy + 125, 'roots of Q(λ)', 'mu sm');
+
+// 1. Shift, then scale/flip
+const x1 = t => t < 0 ? 0 : t < 1 ? t : t <= 2 ? 1 : 0;
+const sp = plot(50, 30, 620, 270, [-5, 5], [-0.3, 1.45]);
+add({
+  title: 'Sketch x(−2t + 4)', tag: 'Shift → scale/flip', w: 720, h: 340,
+  q: R`$x(t)=t$ on $[0,1]$, $1$ on $[1,2]$, $0$ otherwise. Sketch $y(t)=x(-2t+4)$.`,
+  items: [
+    [0, sp.axes('t', [-4, -3, -2, -1, 1, 2, 3, 4], [[1, '1']]) + sp.curve(x1, -5, 5, 'w') + sp.t(1.2, 1.15, 'x(t)', '', 'start')],
+    [1, sp.curve(t => x1(t + 4), -5, 5, 'b') + sp.t(-3.6, 1.15, 'v(t) = x(t + 4)', 'b', 'middle')],
+    [2, sp.curve(t => x1(-2 * t + 4), -5, 5, 'a thick') + sp.t(2.6, 1.3, 'y(t) = v(−2t)', 'a', 'middle')],
+    [3, sp.vl(1, 'c') + sp.vl(2, 'c') + sp.vl(1.5, 'c') + sp.t(1, -0.22, 'arg=2', 'c sm') + sp.t(1.5, -0.22, 'arg=1', 'c sm') + sp.t(2.05, -0.22, 'arg=0', 'c sm')],
+  ],
+  steps: [
+    {h: 'Draw x(t) with its key points', t: R`Breakpoints of $x$ are at $0,1,2$. Remember those three.`},
+    {h: 'Shift first: v(t) = x(t + 4)', q: 'which way does +4 move it?', t: R`$+4$ inside moves the graph LEFT by 4: support becomes $[-4,-2]$.`},
+    {h: 'Then replace t by −2t', t: R`$v(-2t)=x(-2t+4)$. Each point $t_0$ of $v$ moves to $-t_0/2$: compress by 2 AND flip. $[-4,-2]\to[1,2]$, and the ramp now comes down on the right.`},
+    {h: 'Fast check: solve argument = breakpoint', t: R`$-2t+4=0\Rightarrow t=2$, $\;-2t+4=1\Rightarrow t=1.5$, $\;-2t+4=2\Rightarrow t=1$. So $y=1$ on $[1,1.5]$ and ramps $1\to0$ on $[1.5,2]$. This method never gets the order wrong.`},
+  ],
+});
+
+// 2. Time invariance test
+const ti = plot(70, 30, 590, 140, [-0.5, 4], [-0.2, 1.4]), to = plot(70, 230, 590, 140, [-0.5, 4], [-0.2, 1.4]);
+add({
+  title: 'Is y(t) = x(2t) time-invariant?', tag: 'System properties', w: 720, h: 420,
+  q: R`Test whether the system $y(t)=x(2t)$ is time-invariant.`,
+  items: [
+    [0, ti.axes('t', [1, 2, 3]) + to.axes('t', [1, 2, 3]) + T(20, 40, 'input', 'mu sm', 'start') + T(20, 240, 'output', 'mu sm', 'start')],
+    [1, rect(ti, 0, 1, 'w') + ti.t(.5, 1.2, 'x(t)', '') + rect(to, 0, .5, 'w') + to.t(.25, 1.2, 'y = x(2t)', '')],
+    [2, rect(ti, 2, 3, 'b') + ti.t(2.5, 1.2, 'x(t − 2)', 'b') + rect(to, 1, 1.5, 'b') + to.t(1.25, 1.2, 'x(2t − 2)', 'b')],
+    [3, rect(to, 2, 2.5, 'c dash') + to.t(2.3, 1.2, 'y(t − 2)', 'c') + T(560, 300, '≠  → time-varying', 'd big')],
+  ],
+  steps: [
+    {h: 'Recipe', t: R`Shift the input by $T$, run it through the system, and compare with the original output shifted by $T$. Equal for every $T$ means TI.`},
+    {h: 'Pick a test input', t: R`$x$ = pulse on $[0,1]$. Output $x(2t)$ is squeezed to $[0,0.5]$.`},
+    {h: 'Shift the input by 2, then apply the system', q: 'what does the system do to x(t−2)?', t: R`Feed $x_2(t)=x(t-2)$: output is $x_2(2t)=x(2t-2)$, which lives on $[1,1.5]$. Replace $t$ by $2t$ everywhere, including inside the shift.`},
+    {h: 'Compare with the shifted output', t: R`$y(t-2)=x(2(t-2))=x(2t-4)$ lives on $[2,2.5]$. Different, so time-varying.`},
+    {h: 'Instant tell', t: R`TI only if $t$ appears inside $x(\cdot)$ as $t-\text{const}$ and nowhere else. $x(2t)$, $x(-t)$, $t\,x(t)$, $\cos(t)x(t)$ are all time-varying.`},
+  ],
+});
+
+// 3. Graphical convolution (animated)
+const ct = plot(60, 30, 620, 170, [-3, 6], [-0.2, 1.3]), cb = plot(60, 250, 620, 150, [-3, 6], [-0.12, 1]);
+const hf = t => t < 0 ? 0 : Math.exp(-t);
+const yc = t => t < 0 ? 0 : t < 2 ? 1 - Math.exp(-t) : Math.exp(-(t - 2)) - Math.exp(-t);
+add({
+  title: 'Flip and slide: rectangle ∗ exponential', tag: 'Convolution', w: 740, h: 440,
+  q: R`$x(t)=u(t)-u(t-2)$, $h(t)=e^{-t}u(t)$. Find $y=x*h$.`,
+  items: [
+    [0, ct.axes('τ', [-2, 2, 4], [[1, '1']]) + ct.curve(hf, -3, 6, 'a') + ct.t(1.3, .8, 'h(τ)', 'a', 'start') + cb.axes('t', [2, 4], [[1, '1']]) + T(20, 262, 'y(t)', 'mu sm', 'start')],
+    [4, cb.curve(yc, -3, 6, 'c thick') + cb.t(1, .95, '1 − e^{−t}', 'c sm') + cb.t(4.3, .55, 'e^{−(t−2)} − e^{−t}', 'c sm')],
+  ],
+  dyn: (t, k) => {
+    if (k === 0) return '';
+    const a = Math.max(t - 2, -3), b = Math.min(t, 6), lo = Math.max(0, t - 2);
+    return (b > -3 ? ct.poly([[a, 0], [a, 1], [b, 1], [b, 0]], 'b') : '') + ct.t(Math.max(t - 1, -2.4), 1.17, 'x(t − τ)', 'b sm')
+      + (t > 0 ? ct.area(hf, lo, t, 'c') : '') + ct.vl(t, 'b')
+      + (k < 4 ? cb.curve(yc, -3, t, 'c') : '') + cb.dot(t, yc(t), 'c') + cb.vl(t, 'b')
+      + T(690, 300, `t = ${t.toFixed(2)}`, 'b', 'end') + T(690, 322, `y = ${yc(t).toFixed(3)}`, 'c', 'end');
+  },
+  steps: [
+    {h: 'Flip the simpler signal', at: 0, t: R`$y(t)=\int h(\tau)\,x(t-\tau)\,d\tau$. Keep the exponential, flip-and-slide the rectangle. $x(t-\tau)$ is a window covering $\tau\in[t-2,\,t]$.`},
+    {h: 'No overlap: t < 0', at: [-2.4, -0.05], q: 'where does the window first touch h?', t: R`Window is entirely left of 0 where $h=0$. $y(t)=0$.`},
+    {h: 'Partial overlap: 0 ≤ t < 2', at: [0, 2], t: R`Overlap is $[0,t]$: $y=\int_0^t e^{-\tau}d\tau=1-e^{-t}$.`},
+    {h: 'Full window: t ≥ 2', at: [2, 5.6], t: R`Overlap is $[t-2,t]$: $y=\int_{t-2}^{t}e^{-\tau}d\tau=e^{-(t-2)}-e^{-t}$.`},
+    {h: 'Assemble and sanity-check', at: 5.6, t: R`Piecewise answer above. Checks: continuous at $t=2$ (both $1-e^{-2}$); area of $y$ = (area $x$)(area $h$) $=2$. Intervals change exactly when a window edge crosses a kink of $h$.`},
+  ],
+});
+
+// 4. Convolution with impulses
+const it = plot(50, 30, 600, 120, [-0.5, 5], [-1.5, 2.6]), ib = plot(50, 190, 600, 200, [-0.5, 5], [-1.3, 2.3]);
+add({
+  title: 'Impulses copy the signal', tag: 'Convolution with δ', w: 720, h: 420,
+  q: R`$h(t)=2\delta(t-1)-\delta(t-2)$ and $x(t)$ is a triangle on $[0,2]$ with peak 1 at $t=1$. Find and sketch $y=x*h$.`,
+  items: [
+    [0, it.axes('t', [1, 2, 3, 4]) + it.imp(1, 2, 'b', '2') + it.imp(2, -1, 'd', '−1') + T(30, 40, 'h', 'mu', 'start')
+      + ib.axes('t', [1, 2, 3, 4], [[1, '1'], [2, '2'], [-1, '−1']]) + ib.curve(tri, -0.5, 5, 'm') + ib.t(.6, 1.1, 'x(t)', 'mu')],
+    [1, ib.curve(t => 2 * tri(t - 1), -0.5, 5, 'b') + ib.t(2, 2.15, '2x(t−1)', 'b')],
+    [2, ib.curve(t => -tri(t - 2), -0.5, 5, 'd') + ib.t(3, -1.15, '−x(t−2)', 'd')],
+    [3, ib.curve(t => 2 * tri(t - 1) - tri(t - 2), -0.5, 5, 'a thick') + ib.t(4.3, 1.4, 'y = sum', 'a')],
+    [4, ib.dot(2.5, .5, 'w') + ib.t(2.6, .75, 'y(2.5) = 2(0.5) − 0.5 = 0.5', '', 'start')],
+  ],
+  steps: [
+    {h: 'Impulse = copy machine', t: R`$x(t)*\delta(t-a)=x(t-a)$. Each impulse drops a shifted, scaled copy of $x$.`},
+    {h: 'Copy from 2δ(t−1)', t: R`$2x(t-1)$: triangle on $[1,3]$, peak 2 at $t=2$.`},
+    {h: 'Copy from −δ(t−2)', q: 'where does this copy live, and which way does it point?', t: R`$-x(t-2)$: upside-down triangle on $[2,4]$, peak $-1$ at $t=3$.`},
+    {h: 'Add the copies point by point', t: R`$y(t)=2x(t-1)-x(t-2)$. They overlap on $[2,3]$, so add there; elsewhere just one copy shows.`},
+    {h: 'Spot-check inside the overlap', t: R`At $t=2.5$: $2x(1.5)-x(0.5)=2(0.5)-0.5=0.5$. Write the piecewise form only if asked; the sketch is usually what's graded.`},
+  ],
+});
+
+// 5. Series RLC: circuit -> ODE
+const zig = 'M170 80 L178 68 L194 92 L210 68 L226 92 L242 68 L258 92 L270 80';
+const hump = 'M350 80 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0 a15 15 0 0 1 30 0';
+const plates = '<line class="ln c thick" x1="530" y1="172" x2="590" y2="172"/><line class="ln c thick" x1="530" y1="188" x2="590" y2="188"/>';
+add({
+  title: 'Series RLC → differential equation', tag: 'Circuit → ODE', w: 720, h: 440,
+  q: R`Series loop: source $x(t)$, $R=3\,\Omega$, $L=1$ H, $C=\tfrac12$ F. Output is the loop current $y(t)=i(t)$. Find the ODE.`,
+  items: [
+    [0, `<path class="ln w" pathLength="1" d="M90 174 V80 ${zig.replace('M', 'L')} H350 ${hump.replace('M', 'L')} H560 V172"/>`
+      + '<line class="ln w" x1="530" y1="172" x2="590" y2="172"/><line class="ln w" x1="530" y1="188" x2="590" y2="188"/>'
+      + '<path class="ln w" pathLength="1" d="M560 188 V320 H90 V226"/><circle class="nd" cx="90" cy="200" r="26"/>'
+      + T(90, 194, '+', 'sm') + T(90, 216, '−', 'sm') + T(48, 205, 'x(t)', '', 'end') + T(220, 52, '3 Ω', 'mu') + T(410, 52, '1 H', 'mu') + T(600, 185, '½ F', 'mu', 'start')
+      + L(290, 100, 335, 100, 'c', 'c') + T(312, 122, 'y = i', 'c sm')
+      + '<path class="ln m" d="M300 170 A45 45 0 1 1 285 240" marker-end="url(#ar-m)"/>' + T(330, 215, 'KVL', 'mu sm')],
+    [1, `<path class="ln b thick" pathLength="1" d="${zig}"/>` + T(220, 32, 'v = 3y', 'b big')],
+    [2, `<path class="ln e thick" pathLength="1" d="${hump}"/>` + T(410, 32, 'v = Dy', 'e big')],
+    [3, plates + T(712, 150, 'v = y/(CD) = 2y/D', 'c big', 'end')],
+    [4, T(360, 375, 'x = 3y + Dy + (2/D) y', 'xl')],
+    [5, T(360, 415, '(D² + 3D + 2) y = D x', 'xl a')],
+  ],
+  steps: [
+    {h: 'One loop → KVL, one shared current', t: R`Everything is in series, so the same current $y$ flows through all of it. Walk the loop: source voltage = sum of drops.`},
+    {h: 'Resistor drop', t: R`$v_R=Ry=3y$.`},
+    {h: 'Inductor drop', t: R`$v_L=L\,Dy=Dy$.`},
+    {h: 'Capacitor drop', q: 'which operator does a capacitor bring in?', t: R`$v_C=\frac{1}{CD}y=\frac{2}{D}y$.`},
+    {h: 'KVL', t: R`$x=3y+Dy+\frac2Dy$.`},
+    {h: 'Clear the 1/D: multiply everything by D', t: R`$(D^2+3D+2)\,y=D\,x$. So $Q(D)=D^2+3D+2$, $P(D)=D$. Order 2 = two storage elements (L and C), a free sanity check.`},
+  ],
+});
+
+// 6. Zero-input, repeated root
+const rp = plot(60, 30, 480, 300, [-0.2, 3.2], [-0.1, 1.15]);
+add({
+  title: 'Zero-input: repeated root', tag: 'Zero-input response', w: 820, h: 380,
+  q: R`$(D^2+4D+4)\,y=x$. Find the zero-input response with $y_0(0^-)=1$, $\dot y_0(0^-)=0$.`,
+  items: [
+    [0, splane(690, 170)],
+    [1, cross(630, 170) + T(630, 150, '−2 (×2)', 'd sm')],
+    [2, rp.axes('t', [1, 2, 3], [[1, '1']]) + rp.curve(t => t < 0 ? 0 : Math.exp(-2 * t), 0, 3.2, 'm') + rp.curve(t => t * Math.exp(-2 * t), 0, 3.2, 'b')
+      + rp.t(.55, .5, 'e^{−2t}', 'mu sm', 'start') + rp.t(1.05, .17, 't·e^{−2t}', 'b sm', 'start')],
+    [3, rp.dot(0, 1, 'c') + rp.t(.1, 1.08, 'y(0) = c₁ = 1', 'c sm', 'start')],
+    [4, L(rp.X(0), rp.Y(1), rp.X(.5), rp.Y(1), 'c', 'c') + rp.t(.6, .93, "y'(0) = c₂ − 2c₁ = 0 → c₂ = 2", 'c sm', 'start')],
+    [5, rp.curve(t => (1 + 2 * t) * Math.exp(-2 * t), 0, 3.2, 'a thick') + rp.t(1.6, .45, 'y₀ = (1 + 2t) e^{−2t}', 'a', 'start')],
+  ],
+  steps: [
+    {h: 'Zero-input → only Q(D) matters', t: R`Set $x=0$. Characteristic polynomial: $\lambda^2+4\lambda+4$. The right side $P(D)$ is irrelevant here.`},
+    {h: 'Roots', t: R`$(\lambda+2)^2=0$: $\lambda=-2$ twice.`},
+    {h: 'Repeated root → multiply by t', q: 'what are the two modes?', t: R`$y_0(t)=(c_1+c_2t)e^{-2t}$. A repeated root needs $e^{-2t}$ and $te^{-2t}$ to get two independent modes.`},
+    {h: 'Use y(0)', t: R`$y_0(0)=c_1=1$.`},
+    {h: "Use y'(0)", t: R`$\dot y_0=c_2e^{-2t}-2(c_1+c_2t)e^{-2t}$, so $\dot y_0(0)=c_2-2c_1=0\Rightarrow c_2=2$.`},
+    {h: 'Answer', t: R`$y_0(t)=(1+2t)e^{-2t}$ for $t\ge0$. Starts at 1 with zero slope, then decays (real part of the root < 0).`},
+  ],
+});
+
+// 7. Zero-input, complex roots
+const zp = plot(60, 30, 480, 300, [-0.2, 5], [-2.5, 2.5]);
+const yz = t => Math.exp(-t) * (2 * Math.cos(2 * t) + Math.sin(2 * t));
+add({
+  title: 'Zero-input: complex roots', tag: 'Zero-input response', w: 820, h: 380,
+  q: R`$(D^2+2D+5)\,y=x$. Find the zero-input response with $y_0(0^-)=2$, $\dot y_0(0^-)=0$.`,
+  items: [
+    [0, splane(690, 170)],
+    [1, cross(660, 110) + cross(660, 230) + T(675, 105, '−1 + 2j', 'd sm', 'start') + T(675, 245, '−1 − 2j', 'd sm', 'start')],
+    [2, zp.axes('t', [1, 2, 3, 4], [[2, '2'], [-2, '−2']]) + zp.curve(t => Math.sqrt(5) * Math.exp(-t), 0, 5, 'm dash') + zp.curve(t => -Math.sqrt(5) * Math.exp(-t), 0, 5, 'm dash')
+      + zp.t(.5, 2.1, '±√5 e^{−t} envelope', 'mu sm', 'start')],
+    [3, zp.dot(0, 2, 'c') + zp.t(.15, 2.3, 'A = 2', 'c sm', 'start')],
+    [4, zp.t(1.2, -2.1, "y'(0) = −A + 2B = 0 → B = 1", 'c sm', 'start')],
+    [5, zp.curve(yz, 0, 5, 'a thick') + zp.t(2.6, 1.2, 'e^{−t}(2cos2t + sin2t)', 'a', 'start')],
+  ],
+  steps: [
+    {h: 'Characteristic polynomial', t: R`$\lambda^2+2\lambda+5=0$.`},
+    {h: 'Roots', t: R`$\lambda=\frac{-2\pm\sqrt{4-20}}{2}=-1\pm2j$. Real part $\alpha=-1$ (decay), imaginary part $\beta=2$ (oscillation).`},
+    {h: 'Write the real form directly', q: 'skip the complex exponentials. what\'s the real form?', t: R`$y_0=e^{\alpha t}(A\cos\beta t+B\sin\beta t)=e^{-t}(A\cos2t+B\sin2t)$. The envelope is the decay.`},
+    {h: 'Use y(0)', t: R`$y_0(0)=A=2$.`},
+    {h: "Use y'(0)", t: R`$\dot y_0(0)=-A+2B=0\Rightarrow B=1$. (Derivative at 0: $\alpha A+\beta B$.)`},
+    {h: 'Answer', t: R`$y_0(t)=e^{-t}(2\cos2t+\sin2t)$, $t\ge0$. Equivalent: $\sqrt5\,e^{-t}\cos(2t-\tan^{-1}\tfrac12)$.`},
+  ],
+});
+
+// 8. Impulse response when P and Q have the same order
+const hp = plot(60, 40, 600, 300, [-0.5, 3], [-1.2, 1.45]);
+add({
+  title: 'Impulse response with a δ term', tag: 'Impulse response', w: 720, h: 380,
+  q: R`Find $h(t)$ for $(D+2)\,y=(D+1)\,x$.`,
+  items: [
+    [1, hp.axes('t', [1, 2, 3], [[1, '1'], [-1, '−1']]) + hp.curve(t => Math.exp(-2 * t), 0, 3, 'm') + hp.t(.4, .75, 'yₙ = e^{−2t}', 'mu', 'start')],
+    [2, hp.curve(t => -Math.exp(-2 * t), 0, 3, 'b') + hp.t(.5, -.75, 'P(D)yₙ = −e^{−2t}', 'b', 'start')],
+    [3, hp.imp(0, 1.1, 'a', 'bₙ δ(t), bₙ = 1')],
+    [4, hp.curve(t => -Math.exp(-2 * t), 0, 3, 'a thick') + hp.t(1.5, -.35, 'h = δ(t) − e^{−2t} u(t)', 'a big', 'start')],
+  ],
+  steps: [
+    {h: 'The formula', t: R`$h(t)=b_N\,\delta(t)+\left[P(D)\,y_n(t)\right]u(t)$, where $y_n$ is the zero-input solution with $y_n(0)=0,\dots,y_n^{(N-1)}(0)=1$ and $b_N$ is the $D^N$ coefficient of $P$.`},
+    {h: 'Find yₙ (N = 1)', t: R`Root $-2$, so $y_n=ce^{-2t}$. For $N=1$ the condition is just $y_n(0)=1$: $y_n=e^{-2t}$.`},
+    {h: 'Apply P(D) = D + 1', t: R`$Dy_n+y_n=-2e^{-2t}+e^{-2t}=-e^{-2t}$.`},
+    {h: 'Same order on both sides → δ term', q: 'when is bₙ not zero?', t: R`$P(D)=D+1$ has a $D^1$ term and $N=1$, so $b_N=1$. If $P$ had lower order than $Q$, $b_N=0$.`},
+    {h: 'Answer', t: R`$h(t)=\delta(t)-e^{-2t}u(t)$. Causal and BIBO stable (root at $-2$, left half-plane).`},
+  ],
+});
+})();
+
+</script>
+</body>
+</html>

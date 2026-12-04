@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECE 207 · Quick 5</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<script src="practice-circ.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f4;color:#1b1b1b;font:17px/1.55 -apple-system,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 80px}
+header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+header h1{font-size:20px;margin:0;margin-right:auto}
+button{font:inherit;font-size:15px;padding:8px 14px;border-radius:10px;border:1px solid #d9d9d4;background:#fff;cursor:pointer}
+button.on{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.sub{color:#777;font-size:14px;margin:0 0 14px}
+.card{background:#fff;border:1px solid #e4e4e0;border-radius:14px;padding:16px 18px;margin:14px 0}
+.tag{font-size:13px;color:#777;letter-spacing:.04em;text-transform:uppercase}
+.q{margin:6px 0 10px;font-weight:500}
+ol{margin:0;padding-left:22px}li{margin:4px 0}
+.ans{margin-top:10px;padding:8px 12px;background:#eef8f1;border-radius:10px;font-weight:600}
+.fig{text-align:center}.fig svg{max-width:100%;height:auto;max-height:200px}
+.katex-display{overflow-x:auto;overflow-y:hidden}
+body.quiz .sol{filter:blur(7px);cursor:pointer}
+body.quiz .sol.show{filter:none}
+</style></head><body><main>
+<header><h1>ECE 207 · Quick 5</h1><button id="qz" class="on">Quiz</button></header>
+<p class="sub">One simple question per Oleg topic. Answers are blurred; tap to reveal. Tap Quiz to show everything.</p>
+
+<div class="card"><div class="tag">1 · System properties</div>
+<div class="q">Classify $y(t)=t\,x(t-1)$: linear, time-invariant, causal, initially at rest?</div>
+<div class="sol"><ol>
+<li><b>Linear ✔</b> $T\{ax_1+bx_2\}=t[ax_1(t-1)+bx_2(t-1)]=a\,y_1+b\,y_2$.</li>
+<li><b>TI ✘</b> Shift the input: $t\,x(t-1-a)$. Shift the output: $y(t-a)=(t-a)\,x(t-1-a)$. The lone $t$ doesn't shift, so they differ.</li>
+<li><b>Causal ✔</b> Only uses $x(t-1)$, which is in the past.</li>
+<li><b>At rest ✔</b> If $x=0$ for $t\lt t_0$, then $x(t-1)=0$ there too, so $y=0$ for $t\lt t_0$.</li>
+</ol>
+<p><b>Bonus:</b> $y(t)=x(t+1)+3$ → nonlinear ($x=0$ gives 3), TI, noncausal (uses $t+1$), not at rest (output 3 before any input).</p></div></div>
+
+<div class="card"><div class="tag">2 · Steps &amp; impulses</div>
+<div class="q">$x(t)=2$ on $[0,1)$, $1$ on $[1,3)$, $0$ otherwise. (a) Write it with steps. (b) Find $x'(t)$. (c) Where is $x(2t)$ each level?</div>
+<div class="sol"><ol>
+<li>Each jump = a step at that time, size = new − old: $+2$ at 0, $-1$ at 1, $-1$ at 3.</li>
+<li>(a) $x(t)=2u(t)-u(t-1)-u(t-3)$</li>
+<li>(b) Each step becomes an impulse of the same size: $x'(t)=2\delta(t)-\delta(t-1)-\delta(t-3)$</li>
+<li>(c) Solve $2t=b$ for each breakpoint: $0\to0$, $1\to\tfrac12$, $3\to\tfrac32$. So $2$ on $[0,\tfrac12)$, $1$ on $[\tfrac12,\tfrac32)$.</li>
+</ol>
+<p><b>Bonus:</b> $\int_{-\infty}^{\infty}(t^2+1)\,\delta(t-2)\,dt=2^2+1=5$.</p></div></div>
+
+<div class="card"><div class="tag">3 · Convolution</div>
+<div class="q">$x(t)=h(t)=u(t)-u(t-2)$ (height-1 pulses on $[0,2]$). Find $y=x*h$.</div>
+<div class="sol"><ol>
+<li>$y(t)=\int x(\tau)\,h(t-\tau)\,d\tau$. Flipped and slid, $h(t-\tau)$ is 1 for $t-2\lt\tau\lt t$. $x(\tau)$ is 1 for $0\lt\tau\lt2$.</li>
+<li>$t\lt0$: no overlap → $0$.</li>
+<li>$0\le t\lt2$ (entering): overlap is $[0,t]$ → $\int_0^t1\,d\tau=t$.</li>
+<li>$2\le t\lt4$ (leaving): overlap is $[t-2,2]$ → $\int_{t-2}^{2}1\,d\tau=4-t$.</li>
+<li>$t\ge4$: no overlap → $0$.</li>
+<li>Check: starts at $0+0$, width $2+2=4$, area $=2\cdot2=4$ (triangle $\tfrac12\cdot4\cdot2$ ✔).</li>
+</ol>
+<div class="ans">Triangle: $t$ on $[0,2)$, $4-t$ on $[2,4)$, peak 2 at $t=2$.</div>
+<p><b>Bonus:</b> $u(t)*e^{-2t}u(t)=\int_0^t e^{-2\tau}d\tau=\tfrac12(1-e^{-2t})\,u(t)$. Don't drop the $u(t)$.</p></div></div>
+
+<div class="card"><div class="tag">4 · Circuit → ODE</div>
+<div class="fig" data-fig="rlc_v"></div>
+<div class="q">Voltage source $x$, series $3\,\Omega$, $1$ H, $0.5$ F. Output $y$ = capacitor voltage. Find the ODE.</div>
+<div class="sol"><ol>
+<li>One loop → KVL: $x=v_R+v_L+v_C$.</li>
+<li>The output is $v_C=y$, so the loop current is $i=C\,y'=\tfrac12y'$.</li>
+<li>$v_R=3i=\tfrac32y'$. $v_L=L\,i'=\tfrac12y''$.</li>
+<li>$x=\tfrac32y'+\tfrac12y''+y$. Multiply by 2.</li>
+</ol>
+<div class="ans">$y''+3y'+2y=2x$, i.e. $(D^2+3D+2)\,y=2x$</div></div></div>
+
+<div class="card"><div class="tag">5 · Zero-input response</div>
+<div class="q">Same circuit, source off: $y''+3y'+2y=0$, $y(0)=1$, $y'(0)=0$. Find $y(t)$.</div>
+<div class="sol"><ol>
+<li>$\lambda^2+3\lambda+2=(\lambda+1)(\lambda+2)$ → roots $-1,-2$.</li>
+<li>$y=Ae^{-t}+Be^{-2t}$.</li>
+<li>$y(0)=A+B=1$. $y'(0)=-A-2B=0$.</li>
+<li>Add them: $-B=1$ → $B=-1$, $A=2$.</li>
+</ol>
+<div class="ans">$y(t)=2e^{-t}-e^{-2t},\ t\ge0$</div>
+<p><b>Other root types:</b></p>
+<ol>
+<li>Repeated: $y''+2y'+y=0$, $y(0)=0$, $y'(0)=2$ → $(A+Bt)e^{-t}$, $A=0$, $B=2$ → $2te^{-t}$.</li>
+<li>Complex: $y''+2y'+2y=0$, $y(0)=1$, $y'(0)=0$ → roots $-1\pm j$, $e^{-t}(A\cos t+B\sin t)$, $A=1$, $-A+B=0$ → $e^{-t}(\cos t+\sin t)$.</li>
+<li>From a circuit: if they give $v_C(0)$ and $i(0)$, use $y(0)=v_C(0)$ and $y'(0)=i(0)/C$.</li>
+</ol></div></div>
+
+</main><script>
+document.body.classList.add('quiz');
+document.querySelectorAll('.fig').forEach(f=>f.innerHTML=(window.CIRC||{})[f.dataset.fig]||'');
+const qz=document.getElementById('qz');
+qz.onclick=()=>{document.body.classList.toggle('quiz');qz.classList.toggle('on');document.querySelectorAll('.sol').forEach(s=>s.classList.remove('show'))};
+document.querySelectorAll('.sol').forEach(s=>s.onclick=()=>s.classList.add('show'));
+</script></body></html>

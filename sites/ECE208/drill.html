@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ECE 208 · Drill</title>
+<link rel="stylesheet" href="style.css">
+<script src="core.js"></script>
+<script src="drill.js"></script>
+<style>
+.build{font:17px/1.8 ui-monospace,Menlo,monospace;background:#f3f3f0;border-radius:12px;padding:10px 12px;min-height:54px;margin:10px 0;word-break:break-word}
+.build .g{display:inline-block;border:1.5px solid #d4d4ce;border-radius:8px;padding:0 6px;margin:2px 0;background:#fff}
+.build .g.cur{border-color:#2563eb;background:#eef3fb}
+.build .op{color:#999;margin:0 5px}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:8px 0}
+.pad button{font:600 18px ui-monospace,Menlo,monospace;min-height:50px;border-radius:11px;border:1px solid #d9d9d4;background:#fff;color:#1b1b1b;cursor:pointer;touch-action:manipulation;padding:0}
+.pad button.on{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.pad button.w2{grid-column:span 2;font:600 15px -apple-system,system-ui,sans-serif}
+.pad button.sep{background:#eef3fb;border-color:#bcd0f0}
+.pad button.ck{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+.vd{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px;overflow-x:auto}
+.vd.ok{background:#eef8f1;border:1px solid #1a7f37}.vd.no{background:#fdf1ef;border:1px solid #c0392b}
+.km td.bad{background:#c0392b!important;color:#fff!important}
+svg.tree{display:block;margin:6px auto;width:100%;height:auto}
+</style>
+</head><body><main>
+<div class="top"><h1>ECE 208</h1><a href="learn">Learn</a><a href="/review">Grind</a><a href="drill" class="on">Drill</a></div>
+<div class="chips" id="chips"></div>
+<div class="card" id="card"></div>
+<div class="bar" style="justify-content:space-between"><button class="btn" id="reset">Reset stats</button><span class="note">keys: a–e, 1–4 = x1–x4, ! = ¬, space = new group, ⏎ check</span></div>
+</main>
+<script>
+const KEY = 'ece208-drill';
+let S = JSON.parse(localStorage.getItem(KEY) || '{}'); S.stats = S.stats || {}; S.mode = S.mode || 'mix'; if (S.mode !== 'mix' && !DMODES[S.mode]) S.mode = 'mix';
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+let T, G, negOn, tried, done;
+function chips() {
+  const pct = s => s && s.t ? ' <small>' + s.c + '/' + s.t + '</small>' : '';
+  let h = '<button class="chip' + (S.mode === 'mix' ? ' on' : '') + '" data-m="mix">Mix</button>';
+  for (const [k, [n]] of Object.entries(DMODES)) h += '<button class="chip' + (S.mode === k ? ' on' : '') + '" data-m="' + k + '">' + n + pct(S.stats[k]) + '</button>';
+  const c = document.getElementById('chips'); c.innerHTML = h;
+  c.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.mode = b.dataset.m; save(); chips(); next(); });
+}
+function next() { T = genDrill(S.mode); G = [[]]; negOn = false; tried = false; done = false; draw(); window.scrollTo({ top: 0 }); }
+function buildHTML() {
+  const io = T.dnf ? ' ∧ ' : ' ∨ ', go = T.dnf ? ' ∨ ' : ' ∧ ';
+  return G.map((g, i) => { const cur = i === G.length - 1 && !done; let s = g.join(io); if (cur && negOn) s += (g.length ? io : '') + '¬_'; else if (cur && !g.length) s = '_'; return '<span class="g' + (cur ? ' cur' : '') + '">(' + s + ')</span>'; }).join('<span class="op">' + go.trim() + '</span>');
+}
+function draw() {
+  const tag = DMODES[T.mode][0];
+  let h = '<div class="tag">' + tag + '</div><div class="q">' + T.q + '</div><div class="build" id="bld">' + buildHTML() + '</div><div class="pad">';
+  T.keys.forEach(k => h += '<button data-k="' + k + '">' + k + '</button>');
+  h += '<button data-a="neg"' + (negOn ? ' class="on"' : '') + '>¬</button>';
+  h += '<button data-a="sep" class="w2 sep">' + (T.dnf ? '∨ new cube' : '∧ new clause') + '</button><button data-a="bk">⌫</button><button data-a="clr" class="w2">Clear</button>';
+  h += '<button data-a="ans" class="w2">Answer</button>' + (done ? '<button data-a="nx" class="w2 ck">Next →</button>' : '<button data-a="ck" class="w2 ck">Check</button>') + '</div><div id="out"></div>';
+  const c = document.getElementById('card'); const keep = document.getElementById('out'); const prev = keep ? keep.innerHTML : '';
+  c.innerHTML = h; document.getElementById('out').innerHTML = prev;
+  c.querySelectorAll('[data-k]').forEach(b => b.onclick = () => key(b.dataset.k));
+  c.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+}
+function refresh() { document.getElementById('bld').innerHTML = buildHTML(); const n = document.querySelector('[data-a="neg"]'); if (n) n.classList.toggle('on', negOn); }
+function key(v) { if (done) return; G[G.length - 1].push((negOn ? '¬' : '') + v); negOn = false; refresh(); }
+function score(ok) { if (tried) return; tried = true; const s = S.stats[T.mode] = S.stats[T.mode] || { c: 0, t: 0 }; s.t++; if (ok) s.c++; save(); chips(); }
+function show(cls, html) { document.getElementById('out').innerHTML = '<div class="vd ' + cls + '">' + html + '</div>'; }
+function act(a) {
+  if (a === 'nx') return next();
+  if (a === 'ans') { score(false); done = true; draw(); show('no', '<b>Answer:</b> ' + T.ans); return; }
+  if (done) return;
+  if (a === 'neg') negOn = !negOn;
+  else if (a === 'sep') { if (G[G.length - 1].length) G.push([]); negOn = false; }
+  else if (a === 'bk') { if (negOn) negOn = false; else if (!G[G.length - 1].length && G.length > 1) G.pop(); else G[G.length - 1].pop(); }
+  else if (a === 'clr') { G = [[]]; negOn = false; }
+  else if (a === 'ck') {
+    const gs = G.filter(g => g.length); if (!gs.length) return show('no', 'Build something first.');
+    const r = T.check(gs); score(r.ok);
+    if (r.ok) { done = true; draw(); show('ok', '<b>' + r.msg + '</b><div style="margin-top:6px">Reference: ' + T.ans + '</div>'); } else show('no', r.msg);
+    return;
+  }
+  refresh();
+}
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey) return;
+  const k = e.key;
+  if (/^[a-e]$/.test(k) && T.keys.includes(k)) key(k);
+  else if (/^[1-4]$/.test(k) && T.keys.includes('x' + k)) key('x' + k);
+  else if (k === '!' || k === '~' || k === '-') act('neg');
+  else if (k === ' ' || k === ',') { e.preventDefault(); act('sep'); }
+  else if (k === 'Backspace') { e.preventDefault(); act('bk'); }
+  else if (k === 'Enter') { e.preventDefault(); act(done ? 'nx' : 'ck'); }
+});
+document.getElementById('reset').onclick = () => { if (confirm('Reset drill stats?')) { S.stats = {}; save(); chips(); } };
+chips(); next();
+</script></body></html>

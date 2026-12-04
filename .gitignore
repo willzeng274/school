@@ -1,0 +1,33 @@
+# ---- Never commit: course material and personal data -------------------------
+# Course folders hold the actual resources (lecture PDFs, past exams, assignments,
+# your own submissions). They are copyrighted or personal, so they stay local.
+/ECE*/
+/MATH*/
+/CS*/
+/STAT*/
+*.pdf
+*.pptx
+*.docx
+*.zip
+*.mp4
+*.mov
+
+# Local state: tutor chats, server logs, cookies, scraped Discord/LEARN data
+.data/
+*.cookie
+.learn-cookie
+.git-cookie
+*.cex
+*.cexx
+*.log
+*.logx
+
+# Python / Node / tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.vercel/
+.DS_Store
+*.bak

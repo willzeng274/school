@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECE 203 · Not on the sheet</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{--bg:#111113;--card:#1b1b1e;--line:#2c2c31;--fg:#e8e8ea;--mu:#8b8b93;--a:#7aa2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+header h1{font-size:15px;font-weight:650;margin:0 auto 0 0}
+header a,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer;text-decoration:none}
+button.on{background:#2a3555;border-color:#3b4a75}
+main{max-width:1180px;margin:0 auto;padding:16px;columns:2 520px;column-gap:16px}
+section{break-inside:avoid;background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 16px}
+h2{font-size:13px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--a);margin:0 0 8px}
+.r{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.r:first-of-type{border-top:0}
+.k{color:var(--mu);font-size:13.5px;padding-top:2px}
+.v{overflow-x:auto}
+.v small{color:var(--mu);display:block;font-size:12.5px;margin-top:2px}
+body.quiz .v{filter:blur(7px);cursor:pointer;transition:filter .15s}
+body.quiz .v.show{filter:none}
+.katex{font-size:1.05em}
+@media (max-width:600px){.r{grid-template-columns:1fr;gap:2px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ECE 203 · Not on the sheet</h1>
+  <button id="quiz" title="Blur answers; tap one to reveal (q)">Quiz</button>
+  <a href="/review">Drill</a><a href="/watch">Watch</a>
+</header>
+<main>
+
+<section><h2>Counting</h2>
+<div class="r"><div class="k">ordered, repeats</div><div class="v">$n^k$</div></div>
+<div class="r"><div class="k">ordered, no repeats</div><div class="v">$\frac{n!}{(n-k)!}$ <small>distinct roles (pres, VP…)</small></div></div>
+<div class="r"><div class="k">unordered, no repeats</div><div class="v">$\binom nk$ <small>same role → divide the ordered count by $k!$</small></div></div>
+<div class="r"><div class="k">words with repeats</div><div class="v">$\frac{n!}{n_1!\,n_2!\cdots n_r!}$ <small>also = split into labeled groups of sizes $n_i$</small></div></div>
+<div class="r"><div class="k">unlabeled equal groups</div><div class="v">labeled count $\div\, r!$</div></div>
+<div class="r"><div class="k">identical → $r$ bins</div><div class="v">$\binom{n+r-1}{r-1}$ (bins may be empty), $\ \binom{n-1}{r-1}$ (each ≥ 1)</div></div>
+<div class="r"><div class="k">round table</div><div class="v">$(n-1)!$</div></div>
+<div class="r"><div class="k">must sit together</div><div class="v">glue into one block, × internal orders</div></div>
+<div class="r"><div class="k">balls → boxes</div><div class="v">$|S|=n^k$ (each ball picks a box)</div></div>
+<div class="r"><div class="k">golden rule</div><div class="v">count $|E|$ and $|S|$ the same way (both ordered or both unordered)</div></div>
+</section>
+
+<section><h2>Axioms &amp; sets</h2>
+<div class="r"><div class="k">complement</div><div class="v">$P[E^c]=1-P[E]$ <small>"at least one" → $1-P[\text{none}]$</small></div></div>
+<div class="r"><div class="k">union of 2</div><div class="v">$P[E\cup F]=P[E]+P[F]-P[EF]$</div></div>
+<div class="r"><div class="k">union of 3</div><div class="v">$\sum P[E_i]-\sum P[E_iE_j]+P[E_1E_2E_3]$</div></div>
+<div class="r"><div class="k">union of $n$</div><div class="v">$\sum_{r=1}^{n}(-1)^{r+1}\!\!\sum_{i_1\lt\cdots\lt i_r}\! P[E_{i_1}\cdots E_{i_r}]$</div></div>
+<div class="r"><div class="k">De Morgan</div><div class="v">$(E\cup F)^c=E^cF^c,\quad (EF)^c=E^c\cup F^c$</div></div>
+<div class="r"><div class="k">split an event</div><div class="v">$P[F]=P[EF]+P[E^cF]$</div></div>
+<div class="r"><div class="k">subset</div><div class="v">$E\subset F\Rightarrow P[E]\le P[F]$, $\ EF=E$</div></div>
+<div class="r"><div class="k">union bound</div><div class="v">$P[\cup E_i]\le\sum P[E_i]$</div></div>
+<div class="r"><div class="k">hat matching</div><div class="v">$P[\text{no match}]=\sum_{r=0}^{n}\frac{(-1)^r}{r!}\to e^{-1}$</div></div>
+</section>
+
+<section><h2>Conditioning</h2>
+<div class="r"><div class="k">definition</div><div class="v">$P[E\mid F]=\dfrac{P[EF]}{P[F]}$</div></div>
+<div class="r"><div class="k">chain rule</div><div class="v">$P[E_1E_2E_3]=P[E_1]\,P[E_2|E_1]\,P[E_3|E_1E_2]$ <small>"all different" → place one at a time</small></div></div>
+<div class="r"><div class="k">total probability</div><div class="v">$P[E]=\sum_i P[E|F_i]\,P[F_i]$ <small>$F_i$ disjoint and cover everything</small></div></div>
+<div class="r"><div class="k">Bayes</div><div class="v">$P[F_j|E]=\dfrac{P[E|F_j]P[F_j]}{\sum_i P[E|F_i]P[F_i]}$ <small>your path ÷ all paths</small></div></div>
+<div class="r"><div class="k">complement given F</div><div class="v">$P[E|F]+P[E^c|F]=1$ <small>but $P[E|F]+P[E|F^c]\ne1$ in general</small></div></div>
+<div class="r"><div class="k">repeat-until game</div><div class="v">$p=P[\text{win round 1}]+P[\text{reset}]\cdot p$</div></div>
+<div class="r"><div class="k">given they won, n rolls</div><div class="v">$P[F_n|A]=P[F_n]/P[A]$ <small>$F_n\subset A$, so the intersection is just $F_n$</small></div></div>
+</section>
+
+<section><h2>Independence</h2>
+<div class="r"><div class="k">definition</div><div class="v">$P[EF]=P[E]P[F]$ $\iff P[E|F]=P[E]$</div></div>
+<div class="r"><div class="k">complements</div><div class="v">$E\perp F\Rightarrow E\perp F^c,\ E^c\perp F^c$</div></div>
+<div class="r"><div class="k">3 events</div><div class="v">every pair AND the triple must factor <small>pairwise ≠ mutual</small></div></div>
+<div class="r"><div class="k">disjoint</div><div class="v">$P[E],P[F]\gt0$ and $EF=\emptyset$ ⇒ dependent</div></div>
+<div class="r"><div class="k">series</div><div class="v">$\prod p_i$</div></div>
+<div class="r"><div class="k">parallel</div><div class="v">$1-\prod(1-p_i)$</div></div>
+<div class="r"><div class="k">proof recipe</div><div class="v">write the definition → expand (distribute / incl–excl / total prob) → factor</div></div>
+</section>
+
+<section><h2>Random variables</h2>
+<div class="r"><div class="k">pmf / pdf valid</div><div class="v">$\sum p(x)=1$ or $\int f=1$, and $\ge0$ <small>"find c" starts here</small></div></div>
+<div class="r"><div class="k">mean</div><div class="v">$E[X]=\sum x\,p(x)$ or $\int x f(x)\,dx$</div></div>
+<div class="r"><div class="k">LOTUS</div><div class="v">$E[g(X)]=\sum g(x)p(x)$ <small>never $g(E[X])$, e.g. $E[2^X]\ne2^{E[X]}$</small></div></div>
+<div class="r"><div class="k">variance</div><div class="v">$\mathrm{Var}=E[X^2]-(E[X])^2$</div></div>
+<div class="r"><div class="k">linear transform</div><div class="v">$E[aX+b]=aE[X]+b,\quad \mathrm{Var}(aX+b)=a^2\mathrm{Var}(X)$</div></div>
+<div class="r"><div class="k">sums</div><div class="v">$E[X+Y]=E[X]+E[Y]$ always; $\ \mathrm{Var}$ adds only if independent</div></div>
+<div class="r"><div class="k">"expected number of"</div><div class="v">$N=\sum I_j\Rightarrow E[N]=\sum P[\text{event}_j]$</div></div>
+<div class="r"><div class="k">tail sum</div><div class="v">$X\in\{0,1,\dots\}$: $E[X]=\sum_{k\ge1}P[X\ge k]$</div></div>
+<div class="r"><div class="k">inequality</div><div class="v">$E[X^2]\ge(E[X])^2$ since $\mathrm{Var}\ge0$</div></div>
+</section>
+
+<section><h2>CDF &amp; continuous</h2>
+<div class="r"><div class="k">CDF ↔ pdf</div><div class="v">$F(x)=\int_{-\infty}^{x}f,\quad f=F'$</div></div>
+<div class="r"><div class="k">interval</div><div class="v">$P[a\lt X\le b]=F(b)-F(a)$</div></div>
+<div class="r"><div class="k">point</div><div class="v">continuous: $P[X=a]=0$, so $\lt$ vs $\le$ doesn't matter</div></div>
+<div class="r"><div class="k">write the CDF</div><div class="v">all pieces: $0$ left of support, integral inside, $1$ right of it</div></div>
+<div class="r"><div class="k">pdf of $Y=g(X)$</div><div class="v">$F_Y(y)=P[g(X)\le y]$ → solve for $X$ → differentiate</div></div>
+</section>
+
+<section><h2>Distribution facts</h2>
+<div class="r"><div class="k">exponential tail</div><div class="v">$P[X\gt t]=e^{-\lambda t},\quad F(t)=1-e^{-\lambda t}$</div></div>
+<div class="r"><div class="k">memoryless</div><div class="v">$P[X\gt s+t\mid X\gt s]=P[X\gt t]$ <small>exponential (cont.), geometric (disc.)</small></div></div>
+<div class="r"><div class="k">ceiling of Exp</div><div class="v">$\lceil X\rceil\sim\text{Geometric}(1-e^{-\lambda})$</div></div>
+<div class="r"><div class="k">geometric tail</div><div class="v">$P[X\gt k]=(1-p)^k$</div></div>
+<div class="r"><div class="k">negative binomial</div><div class="v">$P[X=k]=\binom{k-1}{r-1}p^r(1-p)^{k-r}$ <small>trials until the $r$-th success</small></div></div>
+<div class="r"><div class="k">hypergeometric</div><div class="v">$\dfrac{\binom mk\binom{N-m}{n-k}}{\binom Nn}$ <small>without replacement</small></div></div>
+<div class="r"><div class="k">Poisson approx</div><div class="v">Bin$(n,p)\approx$ Poisson$(np)$ for $n$ big, $p$ small</div></div>
+<div class="r"><div class="k">Poisson rescale</div><div class="v">rate $\lambda$ per hour → $\lambda t$ over $t$ hours</div></div>
+</section>
+
+<section><h2>Normal</h2>
+<div class="r"><div class="k">standardize</div><div class="v">$Z=\frac{X-\mu}{\sigma}$ <small>$N(\mu,\sigma^2)$: second number is the variance</small></div></div>
+<div class="r"><div class="k">symmetry</div><div class="v">$\Phi(-z)=1-\Phi(z)$</div></div>
+<div class="r"><div class="k">tails / between</div><div class="v">$P[X\gt x]=1-\Phi(z),\quad P[a\lt X\lt b]=\Phi(z_b)-\Phi(z_a)$</div></div>
+<div class="r"><div class="k">inverse lookup</div><div class="v">target $\lt0.5$ ⇒ $z\lt0$: find $\Phi(|z|)=1-\text{target}$, then $x=\mu+z\sigma$</div></div>
+<div class="r"><div class="k">$P[aX\le c]$</div><div class="v">dividing by $a\lt0$ flips the inequality, so check both signs</div></div>
+<div class="r"><div class="k">linear</div><div class="v">$aX+b\sim N(a\mu+b,\ a^2\sigma^2)$</div></div>
+<div class="r"><div class="k">moments</div><div class="v">$V\sim N(0,\sigma^2)$: $E[V^2]=\sigma^2,\ E[V^4]=3\sigma^4,\ \mathrm{Var}(V^2)=2\sigma^4$</div></div>
+<div class="r"><div class="k">continuity corr.</div><div class="v">Bin ≈ $N(np,\,np(1-p))$; $P[X\ge60]\to P[Y\ge59.5]$</div></div>
+</section>
+
+</main>
+<script>
+renderMathInElement(document.body, {delimiters: [{left: '$', right: '$', display: false}], throwOnError: false});
+const q = document.getElementById('quiz');
+const toggle = () => {
+  const on = document.body.classList.toggle('quiz');
+  q.classList.toggle('on', on);
+  document.querySelectorAll('.v.show').forEach(v => v.classList.remove('show'));
+  localStorage['ece203-sheet-quiz'] = on ? 1 : '';
+};
+q.onclick = toggle;
+if (localStorage['ece203-sheet-quiz']) toggle();
+document.querySelectorAll('.v').forEach(v => v.onclick = () => document.body.classList.contains('quiz') && v.classList.toggle('show'));
+addEventListener('keydown', e => { if (e.key === 'q') toggle(); });
+</script>
+</body>
+</html>

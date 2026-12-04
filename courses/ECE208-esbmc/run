@@ -1,0 +1,14 @@
+#!/bin/zsh
+# ./run FILE.cpp [induction | unroll N]
+# Runs the course's uw-esbmc on FILE. Default: --unroll 10.
+here="${0:A:h}"
+[ -f "$here/.venv/bin/activate" ] && source "$here/.venv/bin/activate"   # needs z3-solver + pygraphviz
+tool="${ESBMC_COURSE:-$here/../../ECE208/Current Course}/bin/uw-esbmc"   # your checkout of the course git repo
+f="${1:?usage: ./run FILE.cpp [induction | unroll N]}"
+case "$2" in
+  induction) opts=(--induction) ;;
+  unroll)    opts=(--unroll "${3:-10}") ;;
+  "")        opts=(--unroll 10) ;;
+  *)         opts=("${@:2}") ;;
+esac
+cd "${f:h}" && "$tool" "${opts[@]}" "${f:t}"

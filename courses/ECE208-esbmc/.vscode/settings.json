@@ -1,0 +1,1 @@
+{ "files.exclude": { "**/*.cex": true, "**/*.cexx": true, "**/*.log": true, "**/*.logx": true, "**/*.html": true } }

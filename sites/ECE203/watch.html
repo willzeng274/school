@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECE 203 · Watch</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{--bg:#111113;--card:#1b1b1e;--line:#2c2c31;--fg:#e8e8ea;--mu:#8b8b93;--a:#7aa2ff;--b:#ff9e64;--c:#9ece6a;--d:#f7768e;--e:#bb9af7;--m:#5c5c66}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:15px;font-weight:650;margin:0 8px 0 0;white-space:nowrap}
+select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:6px 11px;cursor:pointer}
+button:hover:not(:disabled),select:hover{border-color:#44444c}
+button:disabled{opacity:.35;cursor:default}
+select{max-width:46vw}
+#tag{color:var(--mu);font-size:13px;margin-left:auto;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:14px;padding:14px;height:calc(100% - 55px)}
+#left{display:flex;flex-direction:column;gap:12px;min-height:0}
+#q{background:var(--card);border-radius:12px;padding:12px 16px}
+#stage{flex:1;min-height:0;background:#161619;border:1px solid var(--line);border-radius:12px;display:flex;cursor:pointer}
+#stage svg{width:100%;height:100%}
+#ctl{display:flex;gap:8px;align-items:center;justify-content:center}
+#ctl button{min-width:92px;padding:8px 14px}
+#next{background:#2a3555;border-color:#3b4a75}
+#cnt{color:var(--mu);font-variant-numeric:tabular-nums;min-width:56px;text-align:center}
+#steps{overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+.st{display:flex;gap:10px;padding:10px 12px;border-radius:11px;opacity:.45;transition:opacity .3s}
+.st.on{opacity:1;background:var(--card)}
+.st b{font-weight:620}
+.tx{color:#cfcfd5;margin-top:2px}
+.n{flex:none;width:22px;height:22px;border-radius:50%;background:#26262b;color:var(--mu);font-size:12px;display:grid;place-items:center;margin-top:2px}
+.st.on .n{background:var(--a);color:#0d1020}
+.next{color:var(--mu);font-style:italic;padding:8px 12px}
+.next.done{color:var(--c)}
+.katex{font-size:1.04em}
+/* svg */
+.ax{stroke:#55555e;stroke-width:1.3}
+.mk.ax{fill:#55555e}.mk.a{fill:var(--a)}.mk.b{fill:var(--b)}.mk.c{fill:var(--c)}.mk.d{fill:var(--d)}.mk.e{fill:var(--e)}.mk.m{fill:var(--m)}
+.ln{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ln.a{stroke:var(--a)}.ln.b{stroke:var(--b)}.ln.c{stroke:var(--c)}.ln.d{stroke:var(--d)}.ln.e{stroke:var(--e)}.ln.m{stroke:var(--m)}.ln.w{stroke:#d6d6dc}
+.ln.thick{stroke-width:5.5}.ln.thin{stroke-width:1.6}.dash{stroke-dasharray:6 6}
+.lb{fill:#d4d4da;font:15px -apple-system,system-ui,sans-serif}
+.lb.sm{font-size:12.5px}.lb.big{font-size:20px;font-weight:600}.lb.xl{font-size:24px;font-weight:650}
+.lb.mu{fill:var(--mu)}.lb.a{fill:var(--a)}.lb.b{fill:var(--b)}.lb.c{fill:var(--c)}.lb.d{fill:var(--d)}.lb.e{fill:var(--e)}
+.ar{stroke:none}.ar.a{fill:rgba(122,162,255,.25)}.ar.b{fill:rgba(255,158,100,.25)}.ar.c{fill:rgba(158,206,106,.32)}.ar.d{fill:rgba(247,118,142,.28)}
+.nd{fill:#1d1d21;stroke:#55555e;stroke-width:2}.nd.a{stroke:var(--a)}.nd.b{stroke:var(--b)}.nd.c{stroke:var(--c)}.nd.d{stroke:var(--d)}
+.bx{fill:#202024;stroke:#3a3a42;stroke-width:1.4}.bx.a{fill:rgba(122,162,255,.18);stroke:var(--a)}.bx.b{fill:rgba(255,158,100,.18);stroke:var(--b)}.bx.c{fill:rgba(158,206,106,.2);stroke:var(--c)}.bx.d{fill:rgba(247,118,142,.2);stroke:var(--d)}
+.br.a{fill:rgba(122,162,255,.55)}.br.b{fill:rgba(255,158,100,.6)}.br.c{fill:rgba(158,206,106,.6)}.br.d{fill:rgba(247,118,142,.6)}.br.m{fill:#3a3a42}
+.dt.a{fill:var(--a)}.dt.b{fill:var(--b)}.dt.c{fill:var(--c)}.dt.d{fill:var(--d)}.dt.w{fill:#e8e8ea}
+.fresh{animation:fade .5s ease both}
+.fresh .ln:not(.dash){stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s ease .05s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}}
+@media (max-width:820px){main{grid-template-columns:1fr;height:auto}#stage{height:56vw;min-height:260px}#steps{max-height:none}header{flex-wrap:wrap}#tag{display:none}}
+</style>
+</head>
+<body data-course="203">
+<header>
+  <h1>ECE 203 · Watch</h1>
+  <button id="pp" title="Previous problem (↑)">↑</button>
+  <select id="pick"></select>
+  <button id="np" title="Next problem (↓)">↓</button>
+  <span id="tag"></span>
+</header>
+<main>
+  <section id="left">
+    <div id="q"></div>
+    <div id="stage"></div>
+    <div id="ctl">
+      <button id="prev">← Back</button>
+      <span id="cnt"></span>
+      <button id="next">Next →</button>
+      <button id="replay" title="Replay step (r)">↻</button>
+    </div>
+  </section>
+  <section id="steps"></section>
+</main>
+<script>
+// Step-through animated worked problems. Data files push onto window.PROBLEMS; this file supplies SVG helpers and the player.
+window.PROBLEMS = [];
+const r1 = v => Math.round(v * 10) / 10;
+function T(x, y, s, c = '', a = 'middle') { return `<text class="lb ${c}" x="${r1(x)}" y="${r1(y)}" text-anchor="${a}">${s}</text>`; }
+function L(x1, y1, x2, y2, c = 'm', arrow) {
+  return `<line class="ln ${c}" pathLength="1" x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}"${arrow ? ` marker-end="url(#ar-${arrow})"` : ''}/>`;
+}
+function box(x, y, w, h, c = '') { return `<rect class="bx ${c}" x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="6"/>`; }
+function node(x, y, s, c = '') { return `<circle class="nd ${c}" cx="${x}" cy="${y}" r="22"/>` + T(x, y + 5, s, c); }
+function edge(x1, y1, x2, y2, lab = '', c = 'm') {
+  const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+  const s = L(x1 + ux * 24, y1 + uy * 24, x2 - ux * 24, y2 - uy * 24, c);
+  return lab ? s + T((x1 + x2) / 2 + uy * 16, (y1 + y2) / 2 - ux * 16 + 5, lab, c === 'm' ? '' : c) : s;
+}
+// Data-space plot inside box [x, y, w, h].
+function plot(bx, by, bw, bh, xr, yr) {
+  const X = x => bx + (x - xr[0]) / (xr[1] - xr[0]) * bw;
+  const Y = y => by + bh - (y - yr[0]) / (yr[1] - yr[0]) * bh;
+  const o = {X, Y};
+  const path = pts => pts.map(([x, y], i) => (i ? 'L' : 'M') + r1(X(x)) + ' ' + r1(Y(y))).join('');
+  const pl = c => c.includes('dash') ? '' : ' pathLength="1"';
+  o.axes = (xl = 't', xt = [], yt = [], yl = '') => {
+    const y0 = Y(Math.max(yr[0], Math.min(yr[1], 0))), x0 = X(Math.max(xr[0], Math.min(xr[1], 0)));
+    let s = `<line class="ax" x1="${bx}" y1="${r1(y0)}" x2="${bx + bw}" y2="${r1(y0)}" marker-end="url(#ar-ax)"/>`
+      + `<line class="ax" x1="${r1(x0)}" y1="${by + bh}" x2="${r1(x0)}" y2="${by}" marker-end="url(#ar-ax)"/>`
+      + T(bx + bw + 6, y0 + 5, xl, 'mu', 'start') + (yl ? T(x0 + 8, by + 4, yl, 'mu', 'start') : '');
+    for (const t of xt) {
+      const [v, l] = Array.isArray(t) ? t : [t, t];
+      s += `<line class="ax" x1="${r1(X(v))}" y1="${r1(y0 - 4)}" x2="${r1(X(v))}" y2="${r1(y0 + 4)}"/>` + T(X(v), y0 + 20, l, 'mu sm');
+    }
+    for (const t of yt) {
+      const [v, l] = Array.isArray(t) ? t : [t, t];
+      s += `<line class="ax" x1="${r1(x0 - 4)}" y1="${r1(Y(v))}" x2="${r1(x0 + 4)}" y2="${r1(Y(v))}"/>` + T(x0 - 8, Y(v) + 5, l, 'mu sm', 'end');
+    }
+    return s;
+  };
+  o.curve = (f, a, b, c = 'a', n = 240) => {
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; pts.push([x, f(x)]); }
+    return `<path class="ln ${c}"${pl(c)} d="${path(pts)}"/>`;
+  };
+  o.poly = (pts, c = 'a') => `<path class="ln ${c}"${pl(c)} d="${path(pts)}"/>`;
+  o.area = (f, a, b, c = 'a', n = 160) => {
+    if (b <= a) return '';
+    const pts = [[a, 0]];
+    for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; pts.push([x, f(x)]); }
+    pts.push([b, 0]);
+    return `<path class="ar ${c}" d="${path(pts)}Z"/>`;
+  };
+  o.imp = (x, h, c = 'a', lab = '') => L(X(x), Y(0), X(x), Y(h), c, c) + (lab ? T(X(x) + 8, Y(h) + (h > 0 ? 4 : 14), lab, c, 'start') : '');
+  o.vl = (x, c = 'm') => `<line class="ln ${c} dash" x1="${r1(X(x))}" y1="${by}" x2="${r1(X(x))}" y2="${by + bh}"/>`;
+  o.dot = (x, y, c = 'a') => `<circle class="dt ${c}" cx="${r1(X(x))}" cy="${r1(Y(y))}" r="5"/>`;
+  o.t = (x, y, s, c = '', a = 'middle') => T(X(x), Y(y), s, c, a);
+  o.bar = (x, v, w, c = 'a') => `<rect class="br ${c}" x="${r1(X(x - w / 2))}" y="${r1(Math.min(Y(v), Y(0)))}" width="${r1(X(x + w / 2) - X(x - w / 2))}" height="${r1(Math.abs(Y(v) - Y(0)))}"/>`;
+  return o;
+}
+
+addEventListener('DOMContentLoaded', () => {
+  const P = window.PROBLEMS, key = 'watch-' + document.body.dataset.course, $ = id => document.getElementById(id);
+  const DEFS = '<defs>' + ['ax', 'a', 'b', 'c', 'd', 'e', 'm'].map(c =>
+    `<marker id="ar-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk ${c}"/></marker>`).join('') + '</defs>';
+  let pi = Math.min(+localStorage[key] || 0, P.length - 1), k = 0, raf = 0;
+  const sel = $('pick');
+  sel.innerHTML = P.map((p, i) => `<option value="${i}">${i + 1}. ${p.title}</option>`).join('');
+  const tex = el => window.renderMathInElement && renderMathInElement(el, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});
+
+  function animate(p, s) {
+    cancelAnimationFrame(raf);
+    const g = document.getElementById('dyn');
+    if (!p.dyn || !g) return;
+    if (!Array.isArray(s.at)) { g.innerHTML = p.dyn(s.at, k); return; }
+    const [a, b] = s.at, ms = s.ms || 2800, t0 = performance.now();
+    const tick = now => {
+      const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+      g.innerHTML = p.dyn(a + (b - a) * e, k);
+      if (u < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  function render(fresh = true) {
+    const p = P[pi], st = p.steps;
+    localStorage[key] = pi;
+    sel.value = pi;
+    $('tag').textContent = p.tag || '';
+    $('q').innerHTML = p.q;
+    let g = '';
+    for (const [s, v, e] of p.items) {
+      if (s > k || (e != null && k > e)) continue;
+      const body = typeof v === 'function' ? v(k) : v;
+      g += s === k && fresh ? `<g class="fresh">${body}</g>` : body;
+    }
+    $('stage').innerHTML = `<svg viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="xMidYMid meet">${DEFS}${g}<g id="dyn"></g></svg>`;
+    $('steps').innerHTML = st.slice(0, k + 1).map((s, i) =>
+      `<div class="st${i === k ? ' on' : ''}"><span class="n">${i + 1}</span><div><b>${s.h}</b><div class="tx">${s.t || ''}</div></div></div>`).join('')
+      + (k < st.length - 1 ? `<div class="next">${st[k + 1].q ? 'Think first: ' + st[k + 1].q : 'Next step →'}</div>` : '<div class="next done">Done. Try it again from memory.</div>');
+    $('cnt').textContent = `${k + 1} / ${st.length}`;
+    $('prev').disabled = k === 0;
+    $('next').disabled = k === st.length - 1;
+    tex($('q')); tex($('steps'));
+    const on = $('steps').querySelector('.on');
+    if (on) on.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    animate(p, st[k]);
+  }
+  const go = d => { const n = k + d; if (n >= 0 && n < P[pi].steps.length) { k = n; render(d > 0); } };
+  const pick = i => { pi = (i + P.length) % P.length; k = 0; render(); };
+  $('prev').onclick = () => go(-1);
+  $('next').onclick = () => go(1);
+  $('replay').onclick = () => render(true);
+  $('pp').onclick = () => pick(pi - 1);
+  $('np').onclick = () => pick(pi + 1);
+  sel.onchange = () => pick(+sel.value);
+  $('stage').onclick = () => go(1);
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key === 'ArrowDown' || e.key === 'j') pick(pi + 1);
+    else if (e.key === 'ArrowUp' || e.key === 'k') pick(pi - 1);
+    else if (e.key === 'r') render(true);
+  });
+  render();
+});
+
+// ECE 203 problems built from patterns that recur on the F23-F25 midterms.
+(() => {
+const R = String.raw, add = p => PROBLEMS.push(p);
+
+// Alternating game, then condition on the winner (F23 Q2, F24 Q2)
+const gp = plot(70, 30, 560, 280, [0.4, 5.6], [0, 0.72]);
+const ns = [1, 2, 3, 4, 5];
+const pF = n => (1 / 3) ** (n - 1) / 2, pC = n => (1 / 3) ** (n - 1) * 2 / 3;
+add({
+  title: 'Given Alex won, P(exactly n rolls)', tag: 'Past midterms · F23 Q2, F24 Q2', w: 720, h: 380,
+  q: R`Roll a fair 6-sided die. 1–3: Alex wins. 4: Charlie wins. 5–6: roll again. (a) $P(\text{Alex wins})$? (b) Given Alex wins, what is the probability the die was rolled exactly twice?`,
+  items: [
+    [0, gp.axes('n', ns.map(n => [n, String(n)]), [[.25, '.25'], [.5, '.5']])],
+    [1, ns.map(n => gp.bar(n - .18, pF(n), .32, 'a')).join('') + gp.t(4.1, .62, 'P(Fₙ) = (1/3)ⁿ⁻¹ · 1/2', 'a')],
+    [2, T(360, 362, 'P(A) = Σ P(Fₙ) = (1/2) / (1 − 1/3) = 3/4', 'big')],
+    [3, gp.bar(2 - .18, pF(2), .32, 'd') + gp.t(2.3, .3, '(1/6)/(3/4) = 2/9', 'd', 'start')],
+    [4, ns.map(n => gp.bar(n + .18, pC(n), .32, 'c')).join('') + gp.t(4.1, .5, 'given win: (1/3)ⁿ⁻¹ · 2/3', 'c')],
+  ],
+  steps: [
+    {h: 'Name the event the hint gives you', t: R`$F_n$ = Alex wins on roll $n$. The $F_n$ are disjoint and $A=\bigcup_n F_n$.`},
+    {h: 'Probability of one path', q: 'what has to happen on rolls 1 to n−1?', t: R`Rolls $1..n-1$ are all "again" (prob $\frac13$ each), roll $n$ is Alex: $P(F_n)=(\frac13)^{n-1}\cdot\frac12$.`},
+    {h: 'Add the disjoint paths (geometric series)', t: R`$P(A)=\sum_{n\ge1}\frac12(\frac13)^{n-1}=\frac{1/2}{1-1/3}=\frac34$. Same as conditioning on round 1: $p=\frac12+\frac13p$.`},
+    {h: 'Condition on the win', q: 'what is P(F₂ ∩ A)?', t: R`$F_2\subset A$, so $P(F_2\cap A)=P(F_2)$. $P(F_2\mid A)=\frac{(1/3)(1/2)}{3/4}=\frac29$.`},
+    {h: 'The pattern', t: R`$P(N=n\mid A)=(\frac13)^{n-1}\frac23$, which is Geometric with $p=\frac23$ = 1 − P(again). Both F23 and F24 asked exactly this follow-up.`},
+  ],
+});
+
+// Independent shots, exactly two, condition (F23 Q1)
+const mark = (x, y, ok) => T(x, y, ok ? '✓' : '✗', ok ? 'c big' : 'd big');
+const rows = [[1, 1, 0, '.5 · .6 · .2 = .06'], [1, 0, 1, '.5 · .4 · .8 = .16'], [0, 1, 1, '.5 · .6 · .8 = .24']];
+add({
+  title: 'Exactly two scored: who missed?', tag: 'Past midterms · F23 Q1, F24 Q1, F25 Q1', w: 720, h: 400,
+  q: R`A, B, C each take one shot independently and score with probabilities $0.5,\ 0.6,\ 0.8$. (a) $P(\text{exactly two score})$. (b) Given exactly two scored, $P(\text{C missed})$. (c) Expected number of goals.`,
+  items: [
+    [0, ['A  .5', 'B  .6', 'C  .8'].map((s, i) => T(150 + i * 80, 50, s, 'mu')).join('')],
+    [1, rows.map((r, j) => r.slice(0, 3).map((o, i) => mark(150 + i * 80, 110 + j * 60, o)).join('') + T(400, 110 + j * 60, r[3], '', 'start')).join('')],
+    [2, L(390, 265, 640, 265, 'm') + T(400, 295, 'P(exactly 2) = 0.46', 'big', 'start')],
+    [3, box(110, 82, 560, 42, 'd') + T(360, 345, 'P(C missed | exactly 2) = .06 / .46 = 3/23 ≈ 0.130', 'big d')],
+    [4, T(360, 385, 'E[goals] = .5 + .6 + .8 = 1.9', 'big c')],
+  ],
+  steps: [
+    {h: 'Events', t: R`$A,B,C$ = that player scores. Independent, so any ✓/✗ pattern is a product (✗ uses $1-p$).`},
+    {h: '"Exactly two" = list the 3 patterns', q: 'how many of the 8 patterns have exactly two ✓?', t: R`$ABC^c,\ AB^cC,\ A^cBC$. Multiply each row.`},
+    {h: 'Rows are disjoint: add', t: R`$P(\text{exactly 2})=.06+.16+.24=.46$.`},
+    {h: 'Conditional = your row / all rows', t: R`$P(C^c\mid\text{exactly 2})=\frac{P(ABC^c)}{.46}=\frac{.06}{.46}=\frac{3}{23}$. Same Bayes move as the disease tree.`},
+    {h: 'Expected count → indicators', t: R`$N=I_A+I_B+I_C$, $E[N]=.5+.6+.8=1.9$. No pmf needed.`},
+  ],
+});
+
+// Proof + series/parallel (F25 Q2)
+const blk = (x, y, s, c = '') => box(x, y, 130, 50, c) + T(x + 65, y + 31, s, c);
+add({
+  title: 'Prove E ⟂ F∪G, then a fuse + batteries', tag: 'Past midterm · F25 Q2', w: 720, h: 360,
+  q: R`(a) $E,F,G$ are independent. Prove $E$ is independent of $F\cup G$. (b) A machine works if the fuse works AND at least one of the main / backup batteries works. Fuse $0.95$, main $0.6$, backup $0.7$, all independent. $P(\text{machine fails})$?`,
+  items: [
+    [0, L(30, 165, 110, 165, 'w') + blk(110, 140, 'Fuse  .95') + L(240, 165, 300, 165, 'w') + L(300, 95, 300, 235, 'w')
+      + L(300, 95, 360, 95, 'w') + L(300, 235, 360, 235, 'w') + blk(360, 70, 'Main  .6') + blk(360, 210, 'Backup  .7')
+      + L(490, 95, 560, 95, 'w') + L(490, 235, 560, 235, 'w') + L(560, 95, 560, 235, 'w') + L(560, 165, 690, 165, 'w')],
+    [3, blk(110, 140, 'Fuse  .95', 'a') + T(175, 120, 'series: multiply', 'a sm')],
+    [4, blk(360, 70, 'Main  .6', 'c') + blk(360, 210, 'Backup  .7', 'c') + T(625, 125, '1 − (.4)(.3)', 'c', 'middle') + T(625, 150, '= .88', 'c big')],
+    [5, T(360, 320, 'P(works) = .95 × .88 = .836   →   P(fail) = .164', 'big c')],
+  ],
+  steps: [
+    {h: 'Goal', t: R`Show $P[E(F\cup G)]=P[E]\,P[F\cup G]$.`},
+    {h: 'Distribute, then inclusion–exclusion', t: R`$E(F\cup G)=EF\cup EG$, so $P=P[EF]+P[EG]-P[EFG]$.`},
+    {h: 'Factor with independence', t: R`$=P[E]P[F]+P[E]P[G]-P[E]P[F]P[G]=P[E]\big(P[F]+P[G]-P[FG]\big)=P[E]\,P[F\cup G]$. ∎ Name each property as you use it.`},
+    {h: 'Part (b): draw it', q: 'why can you just multiply fuse × (batteries)?', t: R`Works $=\text{Fuse}\cap(M\cup B)$. Part (a) says the fuse is independent of $M\cup B$, so multiply. That's why (a) comes first.`},
+    {h: 'Parallel = 1 − all fail', t: R`$P(M\cup B)=1-P(M^c)P(B^c)=1-(.4)(.3)=.88$.`},
+    {h: 'Answer', t: R`$P(\text{works})=.95\cdot.88=.836$, $P(\text{fails})=.164$.`},
+  ],
+});
+
+// True/false proofs (F23 Q5, F24 Q5)
+const X = v => 60 + 600 * v;
+const pt = (v, c, lab, up) => `<circle class="dt ${c}" cx="${X(v)}" cy="200" r="7"/>` + T(X(v), up ? 172 : 236, lab, c);
+add({
+  title: 'True or false: P[A|B] > P[A] ⇒ P[A|Bᶜ] < P[A]', tag: 'Past midterms · F23 Q5, F24 Q5', w: 720, h: 330,
+  q: R`Let $0\lt P[B]\lt 1$. True or false: if $P[A\mid B]>P[A]$ then $P[A\mid B^c]\lt P[A]$. Then: are disjoint events with positive probability independent?`,
+  items: [
+    [0, L(60, 200, 660, 200, 'm') + T(60, 226, '0', 'mu sm') + T(660, 226, '1', 'mu sm')],
+    [1, pt(.8, 'a', 'P[A|B] = .8', true) + pt(.2, 'b', 'P[A|Bᶜ] = .2', true) + pt(.38, 'c', 'P[A] = .38', false)],
+    [2, T(360, 275, 'P[A] is a weighted average, so it sits between them', 'big')],
+    [3, T(360, 80, 'Disjoint, both P > 0:  P[AB] = 0 ≠ P[A]P[B]  →  dependent', 'd')],
+  ],
+  steps: [
+    {h: 'Write P[A] with total probability', t: R`$P[A]=P[A|B]\,P[B]+P[A|B^c]\,(1-P[B])$. Example: $.8(.3)+.2(.7)=.38$.`},
+    {h: 'It is a weighted average', q: 'where must the average sit?', t: R`Weights $P[B]$ and $1-P[B]$ are both positive, so $P[A]$ lies between $P[A|B]$ and $P[A|B^c]$.`},
+    {h: 'One above ⇒ the other below: TRUE', t: R`Algebra: $P[A|B^c]-P[A]=-\frac{P[B]}{1-P[B]}\big(P[A|B]-P[A]\big)\lt 0$.`},
+    {h: 'Disjoint ⇒ independent? FALSE', t: R`$P[AB]=0$ but $P[A]P[B]>0$. Knowing $A$ happened tells you $B$ didn't. Proof recipe: write the definition, expand with total probability or inclusion–exclusion, factor.`},
+  ],
+});
+
+// pdf with constants + CDF (F24 Q4)
+const pf = x => Math.abs(x) <= 1 ? .75 * (1 - x * x) : 0;
+const Fc = x => x < -1 ? 0 : x > 1 ? 1 : .5 + .75 * (x - x ** 3 / 3);
+const ep = plot(60, 40, 300, 280, [-1.4, 1.4], [0, .9]), ec = plot(440, 40, 300, 280, [-1.4, 1.4], [0, 1.15]);
+add({
+  title: 'pdf with a constant: c, CDF, probability', tag: 'Past midterm · F24 Q4', w: 790, h: 390,
+  q: R`$f(x)=c(1-x^2)$ for $-1\le x\le1$, else $0$. Find $c$, the CDF $F(x)$, $P(X>\tfrac12)$, $E[X]$ and $\mathrm{Var}(X)$.`,
+  items: [
+    [0, ep.axes('x', [-1, 1], [[.75, '¾']]) + ep.curve(pf, -1.4, 1.4, 'a') + ep.t(0, .84, 'f(x) = c(1 − x²)', 'a')],
+    [1, ep.area(pf, -1, 1, 'a') + ep.t(0, .3, '4c/3 = 1 → c = 3/4', '')],
+    [2, ec.axes('x', [-1, 1], [[.5, '½'], [1, '1']]) + ec.curve(Fc, -1.4, 1.4, 'c') + ec.t(-.6, 1.05, 'F(x)', 'c')],
+    [3, ep.area(pf, .5, 1, 'd') + ec.dot(.5, Fc(.5), 'd') + ec.t(.45, .6, 'F(½) = 27/32', 'd', 'start')],
+    [4, T(395, 372, 'E[X] = 0 (symmetric),   Var = E[X²] = 1/5', 'big')],
+  ],
+  steps: [
+    {h: 'Valid pdf: f ≥ 0 and total area 1', t: R`Every "find the constant" question is this. F24 also asked for the largest $c$ that keeps $f\ge0$.`},
+    {h: 'Solve for c', t: R`$\int_{-1}^{1}c(1-x^2)\,dx=c\cdot\frac43=1\Rightarrow c=\frac34$.`},
+    {h: 'CDF: write ALL three pieces', q: 'what is F for x below −1 and above 1?', t: R`$F(x)=0$ for $x\lt -1$; $\ F(x)=\int_{-1}^{x}f=\frac12+\frac34\left(x-\frac{x^3}{3}\right)$ for $-1\le x\le1$; $\ F(x)=1$ for $x>1$.`},
+    {h: 'Probability from the CDF', t: R`$P(X>\tfrac12)=1-F(\tfrac12)=1-\frac{27}{32}=\frac{5}{32}$.`},
+    {h: 'Mean and variance', t: R`$E[X]=0$ by symmetry. $E[X^2]=\int_{-1}^{1}\frac34x^2(1-x^2)dx=\frac34\left(\frac23-\frac25\right)=\frac15$, so $\mathrm{Var}=\frac15-0^2$.`},
+  ],
+});
+
+// Mixture of exponential lifetimes + Bayes (F24 Q3)
+const mp = plot(70, 30, 560, 280, [0, 5.2], [0, 1.08]);
+const sg = t => Math.exp(-.1 * t), sb = t => Math.exp(-t), sm = t => .9 * sg(t) + .1 * sb(t);
+add({
+  title: 'Good vs bad parts: exponential + Bayes', tag: 'Past midterm · F24 Q3', w: 700, h: 410,
+  q: R`10% of capacitors are bad: lifetime $\sim\text{Exp}(1)$ per year. Good ones: $\text{Exp}(0.1)$. (a) $P(\text{still works after 2 years})$. (b) Given it works after 2 years, $P(\text{bad})$. (c) Given it failed by 2 years, $P(\text{bad})$.`,
+  items: [
+    [0, mp.axes('t (yr)', [1, 2, 3, 4, 5], [[.5, '.5'], [1, '1']])],
+    [1, mp.curve(sg, 0, 5.2, 'c') + mp.t(4.4, .72, 'good: e^−0.1t', 'c') + mp.curve(sb, 0, 5.2, 'd') + mp.t(1.3, .2, 'bad: e^−t', 'd', 'start')],
+    [2, mp.curve(sm, 0, 5.2, 'a') + mp.vl(2, 'm') + mp.dot(2, sm(2), 'a') + mp.t(2.1, .9, 'P(T > 2) = .9e^−0.2 + .1e^−2 = 0.750', 'a', 'start')],
+    [3, mp.dot(2, sb(2), 'd') + T(350, 362, 'P(bad | survived 2) = .1e^−2 / .750 ≈ 0.018', 'big d')],
+    [4, T(350, 396, 'P(bad | failed by 2) = .1(1 − e^−2) / .250 ≈ 0.346', 'big b')],
+  ],
+  steps: [
+    {h: 'Hidden type, then a lifetime', t: R`Same shape as the disease tree: branch on type first (bad .1, good .9).`},
+    {h: 'Given the type it is just exponential', t: R`$P(T>t\mid\text{type})=e^{-\lambda t}$: $e^{-t}$ for bad, $e^{-0.1t}$ for good.`},
+    {h: 'Total probability over type', t: R`$P(T>2)=.9e^{-0.2}+.1e^{-2}=.7368+.0135=0.750$.`},
+    {h: 'Bayes: your branch / all branches', q: 'which branch survives to t = 2?', t: R`$P(\text{bad}\mid T>2)=\frac{.1e^{-2}}{.750}\approx0.018$. Surviving is strong evidence it's good.`},
+    {h: 'Flip the evidence', t: R`$P(\text{bad}\mid T\le2)=\frac{.1(1-e^{-2})}{1-.750}\approx0.346$. Denominator is the complement of (a).`},
+  ],
+});
+
+// Exponential -> binomial -> ceiling is geometric (F25 Q5)
+const lam = -Math.log(.8), xp = plot(70, 30, 560, 250, [0, 9], [0, .27]);
+const fx = x => x < 0 ? 0 : lam * Math.exp(-lam * x);
+add({
+  title: 'Exponential → binomial → ⌈X⌉ is geometric', tag: 'Past midterm · F25 Q5', w: 720, h: 380,
+  q: R`Lifetime $X\sim\text{Exp}(\lambda)$ years with $P(X\le1)=0.2$. (a) $\lambda$? (b) 10 independent components: $P(\text{fewer than 3 fail within 1 year})$. (c) $Y=\lceil X\rceil$: pmf and $E[Y]$.`,
+  items: [
+    [0, xp.axes('x (yr)', [1, 2, 3, 4, 5, 6, 7, 8], [[.1, '.1'], [.2, '.2']]) + xp.curve(fx, 0, 9, 'a') + xp.t(6, .2, 'f(x) = λe^−λx', 'a')],
+    [1, xp.area(fx, 0, 1, 'd') + xp.t(.5, .25, '0.2', 'd')],
+    [2, T(360, 322, 'N ~ Bin(10, 0.2):  P(N ≤ 2) = .107 + .268 + .302 = 0.678', 'big')],
+    [3, [1, 2, 3, 4, 5, 6, 7, 8].map(k => xp.area(fx, k - 1, k, k % 2 ? 'b' : 'c')).join('')
+      + [1, 2, 3, 4].map(k => xp.t(k - .5, fx(k - .5) + .02, (.2 * .8 ** (k - 1)).toFixed(3).slice(1), 'sm')).join('')],
+    [4, T(360, 357, 'P(Y = k) = 0.8ᵏ⁻¹ · 0.2  →  Geometric(0.2),  E[Y] = 5', 'big c')],
+  ],
+  steps: [
+    {h: 'Exponential facts', t: R`$P(X\le x)=1-e^{-\lambda x}$, $\ P(X>x)=e^{-\lambda x}$, mean $1/\lambda$.`},
+    {h: 'Solve for λ', t: R`$1-e^{-\lambda}=0.2\Rightarrow\lambda=-\ln0.8\approx0.223$ per year.`},
+    {h: 'Many independent parts → binomial', q: 'what is each trial and its p?', t: R`Each component fails within the year w.p. $0.2$. $N\sim\text{Bin}(10,0.2)$, "fewer than 3" $=\sum_{k=0}^{2}\binom{10}{k}.2^k.8^{10-k}\approx0.678$. State the model in words for marks.`},
+    {h: 'Ceiling = which 1-year bin', t: R`$Y=k\iff k-1\lt X\le k$: $P(Y=k)=e^{-\lambda(k-1)}-e^{-\lambda k}$.`},
+    {h: 'Recognize the pmf', t: R`$=(0.8)^{k-1}(0.2)$, $k=1,2,\dots$: Geometric($0.2$), so $E[Y]=1/0.2=5$.`},
+  ],
+});
+
+// Inverse normal lookup (F23 Q4) + Var(V^2) (F24)
+const nq = plot(60, 40, 620, 240, [-4, 16], [0, .15]);
+const gN = x => Math.exp(-((x - 6) ** 2) / 18) / (3 * Math.sqrt(2 * Math.PI));
+add({
+  title: 'Inverse normal: find a so that P[aX ≤ 2] = 0.2', tag: 'Past midterms · F23 Q4, F24 Q4d', w: 740, h: 440,
+  q: R`$X\sim N(6,9)$. Find $a$ such that $P[aX\le2]=0.2$. Bonus: $V\sim N(0,\sigma^2)$, find $\mathrm{Var}(V^2)$.`,
+  items: [
+    [0, nq.axes('x', [0, 3, 6, 9, 12], []) + nq.curve(gN, -4, 16, 'a') + nq.t(9.5, .12, 'X ~ N(6, 9),  σ = 3', 'a', 'start')],
+    [1, T(370, 325, 'a > 0:   P[X ≤ 2/a] = 0.2', 'big')],
+    [2, nq.area(gN, -4, 3.48, 'b') + nq.vl(3.48, 'b') + nq.t(1.2, .02, '0.2', 'b big') + T(nq.X(3.48) - 8, 62, 'z = −0.84', 'b', 'end')],
+    [3, T(370, 360, '2/a = 6 − 0.84 · 3 = 3.48   →   a ≈ 0.575', 'big c')],
+    [4, T(370, 392, 'a negative flips it: 2/a = 8.52 is positive, contradiction', 'd')],
+    [5, T(370, 425, 'Bonus: Var(V²) = E[V⁴] − (E[V²])² = 3σ⁴ − σ⁴ = 2σ⁴', 'e')],
+  ],
+  steps: [
+    {h: 'Read the parameters', t: R`$N(\mu,\sigma^2)$: the 9 is the variance, so $\sigma=3$.`},
+    {h: 'Divide by a: the sign matters', q: 'what happens to ≤ if a is negative?', t: R`Try $a>0$ first: $P[X\le 2/a]=0.2$.`},
+    {h: 'Backwards table lookup', t: R`Want $\Phi(z)=0.2$. Below $0.5$ means $z$ is negative: $\Phi(0.84)\approx0.80$, so $z\approx-0.84$.`},
+    {h: 'Un-standardize', t: R`$\frac{2/a-6}{3}=-0.84\Rightarrow 2/a=3.48\Rightarrow a\approx0.575$.`},
+    {h: 'Check the other sign', t: R`$a\lt 0$: $P[X\ge 2/a]=0.2\Rightarrow 2/a=6+2.52=8.52>0$, impossible. So $a\approx0.575$ only.`},
+    {h: 'F24 bonus fact', t: R`For $V\sim N(0,\sigma^2)$: $E[V^2]=\sigma^2$, $E[V^4]=3\sigma^4$, so $\mathrm{Var}(V^2)=2\sigma^4$. Memorize $3\sigma^4$.`},
+  ],
+});
+
+// pmf with a missing value (F23 Q3, F25 Q4)
+const pm = [.4, .3, .2, .1], bp = plot(80, 30, 400, 280, [-.6, 3.6], [0, .5]);
+add({
+  title: 'pmf: find p₀, E[X], E[2ˣ], Var', tag: 'Past midterms · F23 Q3, F25 Q4', w: 800, h: 360,
+  q: R`$X\in\{0,1,2,3\}$ with $p(1)=0.3,\ p(2)=0.2,\ p(3)=0.1$. Find $p_0$, $E[X]$, $E[2^X]$ and $\mathrm{Var}(X)$.`,
+  items: [
+    [0, bp.axes('k', [[0, '0'], [1, '1'], [2, '2'], [3, '3']], [[.1, '.1'], [.2, '.2'], [.3, '.3'], [.4, '.4']])
+      + [1, 2, 3].map(k => bp.bar(k, pm[k], .5, 'a') + bp.t(k, pm[k] + .02, String(pm[k]), 'sm')).join('') + bp.t(0, .06, 'p₀ = ?', 'd')],
+    [1, bp.bar(0, .4, .5, 'd') + bp.t(0, .42, '0.4', 'd')],
+    [2, T(520, 90, 'E[X] = 0(.4) + 1(.3) + 2(.2) + 3(.1)', '', 'start') + T(520, 118, '= 1', 'big c', 'start')],
+    [3, T(520, 170, 'E[2ˣ] = 1(.4) + 2(.3) + 4(.2) + 8(.1)', '', 'start') + T(520, 198, '= 2.6   (not 2^E[X] = 2)', 'big c', 'start')],
+    [4, T(520, 250, 'E[X²] = .3 + .8 + .9 = 2', '', 'start') + T(520, 278, 'Var = 2 − 1² = 1', 'big c', 'start')],
+  ],
+  steps: [
+    {h: 'Missing value → it must sum to 1', t: R`Every "find $p_0$" or "find $c$" starts here.`},
+    {h: 'Solve', t: R`$p_0=1-.3-.2-.1=0.4$.`},
+    {h: 'Mean', t: R`$E[X]=\sum k\,p(k)=1$.`},
+    {h: 'E of a function: LOTUS', q: 'can you plug E[X] into 2ˣ?', t: R`$E[g(X)]=\sum g(k)p(k)$. $E[2^X]=2.6$, while $2^{E[X]}=2$. Never plug the mean into $g$.`},
+    {h: 'Variance', t: R`$E[X^2]=2$, $\mathrm{Var}=E[X^2]-E[X]^2=1$.`},
+  ],
+});
+})();
+
+// ECE 203 animated worked problems.
+(() => {
+const R = String.raw, add = p => PROBLEMS.push(p);
+const C = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
+
+// 1. Bayes on a tree
+add({
+  title: 'Rare disease test (Bayes)', tag: 'Total probability → Bayes', w: 720, h: 430,
+  q: R`1% of people have a disease. The test is positive for 95% of sick people and 5% of healthy people. You test positive. What is $P[\text{sick}\mid +]$?`,
+  items: [
+    [0, node(70, 210, 'all')],
+    [1, edge(70, 210, 270, 110, '0.01', 'b') + node(270, 110, 'D', 'b') + edge(70, 210, 270, 310, '0.99', 'a') + node(270, 310, 'Dᶜ', 'a')],
+    [2, edge(270, 110, 480, 60, '0.95', 'b') + node(480, 60, '+', 'b') + edge(270, 110, 480, 160, '0.05') + node(480, 160, '−')
+      + edge(270, 310, 480, 260, '0.05', 'a') + node(480, 260, '+', 'a') + edge(270, 310, 480, 360, '0.95') + node(480, 360, '−')],
+    [3, edge(70, 210, 270, 110, '', 'b thick') + edge(270, 110, 480, 60, '', 'b thick') + edge(70, 210, 270, 310, '', 'a thick') + edge(270, 310, 480, 260, '', 'a thick')
+      + T(512, 66, '0.0095', 'b big', 'start') + T(512, 266, '0.0495', 'a big', 'start')],
+    [4, T(300, 412, 'P[+] = 0.0095 + 0.0495 = 0.059', 'big')],
+    [5, box(640, 60, 44, 300 * 0.839) + `<rect x="640" y="${60 + 300 * 0.839}" width="44" height="${300 * 0.161}" rx="6" style="fill:var(--b)"/>`
+      + T(662, 48, 'all +', 'mu sm') + T(662, 400, '16% sick', 'b sm')],
+  ],
+  steps: [
+    {h: 'Name the events', t: R`$D$ = sick, $+$ = positive. We want $P[D\mid +]$ but we're given $P[+\mid D]$. The conditional is reversed, so this is Bayes.`},
+    {h: 'Branch on the cause first', q: 'what goes on the first level of the tree?', t: R`$D$ and $D^c$ split everyone (a partition): $P[D]=0.01$, $P[D^c]=0.99$.`},
+    {h: 'Then branch on the effect', t: R`$P[+\mid D]=0.95$, $P[+\mid D^c]=0.05$. Each pair of branches sums to 1.`},
+    {h: 'Multiply along each + path', q: 'how do you get the probability of a whole path?', t: R`$P[D\,+]=0.01\cdot0.95=0.0095$, $\;P[D^c+]=0.99\cdot0.05=0.0495$.`},
+    {h: 'Total probability: add the + leaves', t: R`$P[+]=P[+|D]P[D]+P[+|D^c]P[D^c]=0.059$.`},
+    {h: 'Bayes: your path over all + paths', t: R`$P[D\mid+]=\dfrac{0.0095}{0.059}\approx0.161$. Healthy people outnumber sick ones 99 to 1, so most positives are false alarms.`},
+  ],
+});
+
+// 2. Grads into groups (sequential conditioning)
+const slot = (g, i, c = '') => box(60 + g * 215 + i * 36, 130, 30, 30, c);
+const grad = (g, i, s) => `<circle class="nd c" cx="${75 + g * 215 + i * 36}" cy="145" r="13"/>` + T(75 + g * 215 + i * 36, 150, s, 'c sm');
+const slots = f => { let s = ''; for (let g = 0; g < 3; g++) for (let i = 0; i < 5; i++) s += slot(g, i, f(g, i)); return s; };
+add({
+  title: 'Grads into groups (chain rule)', tag: 'Sequential placement', w: 700, h: 320,
+  q: R`3 grad and 12 undergrad students are randomly split into 3 groups of 5. What is the probability each group gets exactly 1 grad?`,
+  items: [
+    [0, slots(() => '') + ['A', 'B', 'C'].map((s, g) => T(146 + g * 215, 115, 'Group ' + s, 'mu')).join('')],
+    [1, grad(0, 0, 'G1') + T(350, 230, 'P = 1  (anywhere is fine)', 'big')],
+    [2, slots((g, i) => g === 0 ? (i ? 'd' : '') : 'c') + grad(0, 0, 'G1') + T(350, 230, '10 good / 14 open', 'big') + T(350, 260, 'red = same group as G1', 'd sm'), 2],
+    [3, slots((g, i) => g === 2 ? 'c' : (i ? 'd' : '')) + grad(0, 0, 'G1') + grad(1, 0, 'G2') + T(350, 230, '5 good / 13 open', 'big'), 3],
+    [4, slots(() => '') + grad(0, 0, 'G1') + grad(1, 0, 'G2') + grad(2, 0, 'G3') + T(350, 230, '1 · 10/14 · 5/13 = 25/91 ≈ 0.275', 'xl c')],
+  ],
+  steps: [
+    {h: 'Don\'t count groupings. Place the grads one at a time.', t: R`Only the grads matter. Undergrads just fill seats. Let $E_k$ = first $k$ grads are all in different groups.`},
+    {h: 'Grad 1 goes anywhere', t: R`$P[E_1]=1$.`},
+    {h: 'Grad 2 must avoid group A', q: 'how many open seats are left, and how many are "good"?', t: R`14 seats left; 4 are in A (bad), 10 are elsewhere (good). $P[E_2\mid E_1]=\frac{10}{14}$.`},
+    {h: 'Grad 3 must avoid A and B', t: R`13 seats left; only group C's 5 are good. $P[E_3\mid E_1E_2]=\frac{5}{13}$.`},
+    {h: 'Chain rule: multiply', t: R`$P[E_3]=P[E_1]P[E_2|E_1]P[E_3|E_1E_2]=\frac{10}{14}\cdot\frac{5}{13}=\frac{25}{91}$. Pattern: "all different" problems almost always go seat by seat.`},
+  ],
+});
+
+// 3. Hat matching (inclusion-exclusion)
+const hp = plot(90, 190, 470, 200, [0.4, 4.6], [-0.6, 1.1]);
+const terms = [1, -1 / 2, 1 / 6, -1 / 24];
+let run = 0; const sums = terms.map(v => (run += v));
+const people = c => [0, 1, 2, 3].map(i => `<circle class="nd ${c(i)}" cx="${160 + i * 110}" cy="70" r="24"/>` + T(160 + i * 110, 76, 'P' + (i + 1), c(i))).join('');
+add({
+  title: 'Nobody gets their own hat (n = 4)', tag: 'Inclusion–exclusion', w: 720, h: 420,
+  q: R`4 people throw their hats in a pile and each grabs one at random. What is the probability that nobody gets their own hat?`,
+  items: [
+    [0, people(() => '')],
+    [2, people(i => i < 2 ? 'c' : 'b') + T(215, 120, 'fixed: own hats', 'c sm') + T(435, 120, 'free: 2! ways', 'b sm'), 2],
+    [3, hp.axes('r', [[1, 'r=1'], [2, 'r=2'], [3, 'r=3'], [4, 'r=4']], [[1, '1']]) + terms.map((v, i) => hp.bar(i + 1, v, .5, v > 0 ? 'a' : 'd')).join('')],
+    [3, hp.poly(sums.map((v, i) => [i + 1, v]), 'c') + sums.map((v, i) => hp.dot(i + 1, v, 'c')).join('') + hp.t(4.3, .7, 'running sum', 'c sm')],
+    [4, `<line class="ln c dash" x1="${hp.X(.5)}" y1="${hp.Y(.625)}" x2="${hp.X(4.5)}" y2="${hp.Y(.625)}"/>` + T(620, 150, 'P(none) = 1 − 0.625 = 3/8', 'big c', 'end')],
+  ],
+  steps: [
+    {h: '"Nobody" → complement of "at least one"', t: R`Let $E_i$ = person $i$ gets their own hat. $P[\text{none}]=1-P[E_1\cup E_2\cup E_3\cup E_4]$.`},
+    {h: 'Union with easy intersections → inclusion–exclusion', q: 'which tool handles a union like this?', t: R`$P[\cup E_i]=\sum P[E_i]-\sum P[E_iE_j]+\sum P[E_iE_jE_k]-P[E_1E_2E_3E_4]$.`},
+    {h: 'Any r specific people matching', t: R`Fix those $r$ hats, the other $4-r$ are free: $P=\frac{(4-r)!}{4!}$. There are $\binom4r$ such groups, so layer $r$ is $\binom4r\frac{(4-r)!}{4!}=\frac1{r!}$.`},
+    {h: 'Add the layers with alternating signs', t: R`$1-\frac12+\frac16-\frac1{24}=\frac{15}{24}=0.625$. The running sum zig-zags and settles.`},
+    {h: 'Answer', t: R`$P[\text{none}]=1-\frac{15}{24}=\frac38$. For general $n$: $\sum_{r=0}^n\frac{(-1)^r}{r!}\to e^{-1}\approx0.368$.`},
+  ],
+});
+
+// 4. Full house counting
+const card = (i, rank, suit, c) => box(110 + i * 100, 50, 72, 100, c) + (rank ? T(146 + i * 100, 100, rank, 'xl') : '') + (suit ? T(146 + i * 100, 132, suit, c === 'd' ? 'd big' : 'big') : '');
+const chain = (n) => ['13', '× C(4,3)=4', '× 12', '× C(4,2)=6'].slice(0, n).map((s, i) => T(110 + i * 140, 220, s, 'big a', 'start')).join('');
+add({
+  title: 'Full house (counting by choices)', tag: 'Counting', w: 700, h: 340,
+  q: R`5 cards from a standard 52-card deck. What is $P(\text{full house})$, i.e. 3 of one rank and 2 of another?`,
+  items: [
+    [0, [0, 1, 2, 3, 4].map(i => card(i, '', '', '')).join('') + T(350, 300, '|S| = C(52,5) = 2,598,960', 'mu'), 0],
+    [1, [0, 1, 2].map(i => card(i, 'K', '', 'a')).join('') + [3, 4].map(i => card(i, '', '', '')).join('') + chain(1), 1],
+    [2, ['♠', '♥', '♦'].map((s, i) => card(i, 'K', s, i ? 'd' : 'a')).join('') + [3, 4].map(i => card(i, '', '', '')).join('') + chain(2), 2],
+    [3, ['♠', '♥', '♦'].map((s, i) => card(i, 'K', s, 'a')).join('') + [3, 4].map(i => card(i, 'Q', '', 'b')).join('') + chain(3), 3],
+    [4, ['♠', '♥', '♦'].map((s, i) => card(i, 'K', s, 'a')).join('') + ['♣', '♥'].map((s, i) => card(i + 3, 'Q', s, 'b')).join('') + chain(4)],
+    [5, T(350, 270, '= 3744  →  P = 3744 / 2,598,960 ≈ 0.00144', 'big c')],
+    [6, T(350, 310, 'KKKQQ ≠ QQQKK  →  roles differ → 13·12 (ordered)', 'd')],
+  ],
+  steps: [
+    {h: 'Equally likely hands → count / count', t: R`$|S|=\binom{52}{5}$ unordered hands. Now build a full house as a sequence of choices.`},
+    {h: 'Pick the rank of the triple', t: R`13 ways.`},
+    {h: 'Pick 3 of its 4 suits', t: R`$\binom43=4$.`},
+    {h: 'Pick the rank of the pair', q: '12 or 13? and is it C(13,2) instead?', t: R`12 ways (must differ from the triple).`},
+    {h: 'Pick 2 of its 4 suits', t: R`$\binom42=6$.`},
+    {h: 'Multiply, divide', t: R`$13\cdot4\cdot12\cdot6=3744$, so $P=\frac{3744}{\binom{52}5}\approx0.00144$.`},
+    {h: 'The trap', t: R`Different roles (triple vs pair) means ordered rank choice: $13\cdot12$. In two-pair both pairs play the same role, so it's $\binom{13}{2}$.`},
+  ],
+});
+
+// 5. Indicators: expected empty boxes
+const counts = [3, 2, 0, 4, 1];
+const balls = counts.map((n, b) => Array.from({length: n}, (_, j) => `<circle class="dt a" cx="${92 + b * 120 + (j % 3) * 22}" cy="${190 - Math.floor(j / 3) * 22}" r="8"/>`).join('')).join('');
+add({
+  title: 'Expected number of empty boxes', tag: 'Indicators + linearity', w: 700, h: 360,
+  q: R`10 balls are dropped into 5 boxes, each ball independently and uniformly. Find $E[\text{number of empty boxes}]$.`,
+  items: [
+    [0, counts.map((_, b) => box(70 + b * 120, 110, 90, 100, b === 2 ? 'c' : '')).join('') + balls + counts.map((_, b) => T(115 + b * 120, 100, 'box ' + (b + 1), 'mu sm')).join('')],
+    [0, counts.map((n, b) => T(115 + b * 120, 240, 'I' + (b + 1) + ' = ' + (n ? 0 : 1), n ? 'mu' : 'c big')).join('') + T(350, 280, 'N = I1 + I2 + I3 + I4 + I5 = 1  (this outcome)', '')],
+    [1, T(350, 315, 'E[N] = Σ E[Ij] = Σ P[box j empty]', 'big a')],
+    [2, L(330, 50, 300, 105, 'd', 'd') + L(370, 50, 360, 105, 'd', 'd') + T(350, 40, 'each ball misses box 3 w.p. 4/5', 'd sm')],
+    [3, T(350, 345, '5 · (4/5)^10 ≈ 0.537', 'xl c')],
+  ],
+  steps: [
+    {h: 'One indicator per box', t: R`$I_j=1$ if box $j$ is empty. Then $N=\sum_j I_j$. Finding the full pmf of $N$ would be painful.`},
+    {h: 'Linearity: expectation of a sum = sum of expectations', q: 'do the indicators need to be independent?', t: R`$E[N]=\sum_j E[I_j]=\sum_j P[\text{box } j \text{ empty}]$. No independence needed (they aren't).`},
+    {h: 'One box empty = all 10 balls miss it', t: R`Balls are independent: $P[\text{box }j\text{ empty}]=(4/5)^{10}\approx0.107$.`},
+    {h: 'Answer', t: R`$E[N]=5(4/5)^{10}\approx0.537$. Trigger phrase: "expected number of ..." → indicators.`},
+  ],
+});
+
+// 6. Alternating game
+add({
+  title: 'Alternating game (repeat until someone wins)', tag: 'Condition on round 1', w: 720, h: 420,
+  q: R`Alice flips a fair coin; heads, she wins. Otherwise Bob rolls a fair 4-sided die; a 4, he wins. Otherwise they repeat. $P(\text{Alice wins})$?`,
+  items: [
+    [0, node(80, 200, 'S')],
+    [1, edge(80, 200, 280, 90, 'H  1/2', 'c') + T(280, 95, 'Alice wins', 'c', 'middle') + edge(80, 200, 280, 300, 'T  1/2') + node(280, 300, 'Bob')],
+    [2, edge(280, 300, 500, 230, '4  1/4', 'b') + T(560, 235, 'Bob wins', 'b') + edge(280, 300, 500, 370, 'not 4  3/4') + node(500, 370, 'S', 'a')
+      + `<path class="ln a dash" d="M480 385 C 300 430, 60 380, 70 228" marker-end="url(#ar-a)"/>` + T(200, 410, 'back to start (prob 3/8)', 'a sm')],
+    [3, T(470, 60, 'p = 1/2 + (3/8) p', 'xl a')],
+    [4, T(470, 110, 'p = (1/2)/(5/8) = 4/5', 'xl c')],
+  ],
+  steps: [
+    {h: 'Draw just one round', t: R`Let $p=P(\text{Alice wins})$. Round 1 has three outcomes.`},
+    {h: 'Alice wins immediately', t: R`Probability $\frac12$.`},
+    {h: 'Bob wins, or nobody (reset)', t: R`Bob wins: $\frac12\cdot\frac14=\frac18$. Nobody: $\frac12\cdot\frac34=\frac38$, and then the game is exactly the same as at the start.`},
+    {h: 'Reset means the same p again', q: 'what is P(Alice wins | reset)?', t: R`Total probability on round 1: $p=\frac12\cdot1+\frac18\cdot0+\frac38\cdot p$.`},
+    {h: 'Solve', t: R`$p=\frac{1/2}{1-3/8}=\frac45$. Same as the series $\frac12\sum_{n\ge0}(\frac38)^n$, but no series needed.`},
+  ],
+});
+
+// 7. Poisson approximation
+const pp = plot(80, 40, 540, 260, [-0.6, 8.6], [0, 0.31]);
+const binom = k => C(1000, k) * 0.002 ** k * 0.998 ** (1000 - k);
+const pois = k => Math.exp(-2) * 2 ** k / [1, 1, 2, 6, 24, 120, 720, 5040, 40320][k];
+const ks = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+add({
+  title: 'Bit errors: Binomial → Poisson', tag: 'Named distribution', w: 700, h: 400,
+  q: R`1000 bits are sent; each is flipped independently with probability $0.002$. Find $P(\text{at least 2 errors})$.`,
+  items: [
+    [0, pp.axes('k', ks.map(k => [k, String(k)]), [[.1, '.1'], [.2, '.2'], [.3, '.3']]) + ks.map(k => pp.bar(k, binom(k), .6, 'a')).join('') + pp.t(6.5, .27, 'Binomial(1000, 0.002)', 'a', 'middle')],
+    [1, ks.map(k => pp.dot(k, pois(k), 'b')).join('') + pp.t(6.5, .24, 'Poisson(2) dots', 'b', 'middle')],
+    [2, [0, 1].map(k => pp.bar(k, binom(k), .6, 'd')).join('') + ks.slice(2).map(k => pp.bar(k, binom(k), .6, 'c')).join('') + pp.t(.5, .3, 'throw away', 'd sm') + pp.t(5, .1, 'want: k ≥ 2', 'c')],
+    [3, T(350, 385, '1 − e^−2 (1 + 2) = 1 − 3e^−2 ≈ 0.594', 'xl c')],
+  ],
+  steps: [
+    {h: 'Count of successes in n independent trials', q: 'which named distribution?', t: R`Errors $X\sim\text{Binomial}(1000,\,0.002)$. Exact, but $\binom{1000}{k}$ is ugly.`},
+    {h: 'n huge, p tiny → Poisson with λ = np', t: R`$\lambda=1000\cdot0.002=2$. The orange dots sit on the bars.`},
+    {h: '"At least 2" → complement', t: R`$P[X\ge2]=1-P[X=0]-P[X=1]$.`},
+    {h: 'Plug into the Poisson pmf', t: R`$1-e^{-2}\left(\frac{2^0}{0!}+\frac{2^1}{1!}\right)=1-3e^{-2}\approx0.594$ (exact binomial: 0.5943).`},
+  ],
+});
+
+// 8. Normal standardization
+const np = plot(60, 40, 600, 240, [30, 110], [0, 0.044]);
+const phi = x => Math.exp(-((x - 70) ** 2) / 200) / (10 * Math.sqrt(2 * Math.PI));
+add({
+  title: 'Exam scores (Normal)', tag: 'Standardize, then table', w: 720, h: 380,
+  q: R`Scores are $X\sim N(70,10^2)$. Find $P(X>85)$ and $P(60\lt X\lt 85)$.`,
+  items: [
+    [0, np.axes('x', [40, 50, 60, 70, 80, 90, 100]) + np.curve(phi, 30, 110, 'a') + [40, 50, 60, 70, 80, 90, 100].map(x => T(np.X(x), 330, 'z=' + (x - 70) / 10, 'e sm')).join('')],
+    [1, np.area(phi, 85, 110, 'b') + np.vl(85, 'b') + np.t(95, .02, '1 − Φ(1.5) = 0.0668', 'b', 'middle'), 1],
+    [2, np.area(phi, 60, 85, 'c') + np.vl(60, 'c') + np.vl(85, 'c') + np.t(72, .046 - .004, 'Φ(1.5) − Φ(−1) = 0.7745', 'c', 'middle')],
+  ],
+  steps: [
+    {h: 'Standardize first', t: R`$Z=\frac{X-70}{10}\sim N(0,1)$. Purple labels show each $x$ as a $z$.`},
+    {h: 'Right tail', t: R`$P(X>85)=P(Z>1.5)=1-\Phi(1.5)=1-0.9332=0.0668$.`},
+    {h: 'Between two values', q: 'how do you get Φ of a negative z?', t: R`$\Phi(1.5)-\Phi(-1)=\Phi(1.5)-(1-\Phi(1))=0.9332-0.1587=0.7745$.`},
+  ],
+});
+})();
+
+</script>
+</body>
+</html>

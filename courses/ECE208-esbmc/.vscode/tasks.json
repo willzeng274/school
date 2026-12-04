@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "ESBMC: unroll 10", "type": "shell", "command": "${workspaceFolder}/run", "args": ["${file}"],
+      "group": { "kind": "build", "isDefault": true }, "presentation": { "clear": true }, "problemMatcher": [] },
+    { "label": "ESBMC: induction", "type": "shell", "command": "${workspaceFolder}/run", "args": ["${file}", "induction"],
+      "group": "build", "presentation": { "clear": true }, "problemMatcher": [] },
+    { "label": "ESBMC: unroll N", "type": "shell", "command": "${workspaceFolder}/run", "args": ["${file}", "unroll", "${input:n}"],
+      "group": "build", "presentation": { "clear": true }, "problemMatcher": [] }
+  ],
+  "inputs": [ { "id": "n", "type": "promptString", "description": "Unroll depth", "default": "20" } ]
+}
