@@ -48,7 +48,7 @@ skills/          study-setup, exam-strategy, learn-site, drill-site, socratic-tu
 engine/          site engine + content/<n>.js, learn<n>.js, prob<n>.js
 sites/ECE###/    deployable static sites (built from engine/)
 tutor/           local tutor server + UI + plan
-tools/           Discord and LEARN fetchers (read-only, your own session)
+tools/           LEARN fetcher (read-only, your own session)
 courses/         small extras (ESBMC playground runner)
 ECE###/          your course resources (gitignored)
 .data/           scratch, chats, cookies, logs (gitignored)

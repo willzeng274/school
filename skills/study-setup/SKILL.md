@@ -16,7 +16,7 @@ description: Gather and organize every resource for a term of courses (LEARN/D2L
 | Source | Method |
 |---|---|
 | LEARN (D2L) | Open any LEARN page in the student's Chrome, take its cookies with CDP `Network.getCookies` into `.data/.learn-cookie` (mode 600), then call `/d2l/api/le/1.75/<orgUnit>/content/toc` and download topic URLs with curl. `tools/learn/toc.py` lists new files, `tools/learn/pull.py` maps them to clean names. Delete the cookie file after. |
-| Discord class server | `tools/discord/discord_read.py` reads the student's **own** Discord desktop session (local keychain) and does GET-only calls scoped to one guild (`DISCORD_GUILD`). Pull pins per course channel, new messages since the last saved id, and attachments (needs a browser User-Agent). Never post. |
+| Discord class server | Read pinned messages and new messages in each course channel through the Discord app or web; save useful PDFs posted there. |
 | Crowdmark | Open each assessment in Chrome and `Page.printToPDF` it (hide feedback first). Due dates come from the course page. |
 | Course git repo (GitLab) | Download the archive zip with the browser session cookie, diff against the local copy, rsync in. |
 | Piazza / Ed / Outlook | Read through the browser or Outlook skill; quote the exact post or email when answering "is X on the exam". |

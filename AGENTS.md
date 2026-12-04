@@ -12,7 +12,7 @@ Read this file, then the relevant skill in `skills/` before doing a task.
 | `sites/ECE###/` | Deployable static study site per course (Learn, Grind, Recall, Review). | Yes |
 | `engine/` | Shared site engine + per-course content in `engine/content/`. `engine/build.sh 203 [deploy]`. | Yes |
 | `tutor/` | Local Socratic tutor + notes server (`tutor/start.sh` → http://127.0.0.1:8763/tutor/tutor.html). | Yes |
-| `tools/` | Resource fetchers (Discord, LEARN). | Yes |
+| `tools/` | Resource fetchers (LEARN). | Yes |
 | `courses/` | Small per-course extras (e.g. ESBMC playground). | Yes |
 | `skills/` | Workflow skills. Symlink into `~/.codex/skills/` (see README). | Yes |
 | `.data/` | Scratch: chats, logs, cookies, scraped JSON, venvs. Never put working files anywhere else. | **No** |
