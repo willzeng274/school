@@ -7,7 +7,6 @@ import { COURSES, DATA, SOCRATES, STUDY, course as findCourse, type Course } fro
 import { convs, facts, historyDir } from "./store";
 
 const text = (t: string, isError = false) => ({ output: [{ type: "text" as const, text: t }], isError });
-const RG = Bun.which("rg") ?? "/opt/homebrew/bin/rg";
 
 function who(conversationId: any) {
   const row = convs.byConv(conversationId);
@@ -46,44 +45,29 @@ const recall = defineTool({
 /* ---------- Tier 3: cold history, every course ---------- */
 const grepHistory = defineTool({
   name: "grep_history",
-  description: "Search William's older messages with a ripgrep regex. Plain keywords work; prefix (?i) for case-insensitive. course: this course (default), another one (e.g. \"252\"), or \"all\".",
-  parameters: obj({ pattern: str(), course: opt(str()), maxResults: opt(int({ minimum: 1, maximum: 60 })) }),
+  description: "Search every message William and his tutors have exchanged, in any course (newest last). pattern: a case-insensitive regex or plain words; omit it to get the most recent messages. course: this course (default), another one (e.g. \"252\"), or \"all\". Use it for anything he refers to from before, here or in another course.",
+  parameters: obj({ pattern: opt(str()), course: opt(str()), maxResults: opt(int({ minimum: 1, maximum: 60 })) }),
   execute: async (args, api) => {
     const { owner, course } = who(api.conversationId);
-    const dirs = args.course === "all" ? COURSES.map((c) => historyDir(owner, c.dir)) : [historyDir(owner, pickCourse(args.course, course).dir)];
-    const live = dirs.filter(existsSync);
-    if (!live.length) return text("no history yet");
-    const p = Bun.spawnSync([RG, "-n", "--no-heading", "-m", "200", args.pattern, ...live]);
-    const lines = p.stdout.toString().split("\n").filter(Boolean).slice(0, args.maxResults ?? 20).map((l) => {
-      const at = l.indexOf("{"), file = l.slice(0, at).replace(join(DATA, "history", owner) + sep, "");
-      try { const r = JSON.parse(l.slice(at)); return `${file.split(sep)[0]} ${r.t.slice(0, 16)} ${r.role}: ${String(r.text).replace(/\s+/g, " ").slice(0, 300)}`; } catch { return l.slice(0, 300); }
-    });
-    return text(lines.length ? lines.join("\n") : "no matches");
+    const cs = args.course === "all" ? COURSES : [pickCourse(args.course, course)];
+    let re: RegExp | null = null;
+    if (args.pattern) { const p = args.pattern.replace(/^\(\?i\)/, ""); try { re = new RegExp(p, "i"); } catch { re = new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"); } }
+    const rows: { c: string; t: string; role: string; text: string; tag?: string }[] = [];
+    for (const c of cs) {
+      const dir = historyDir(owner, c.dir);
+      if (!existsSync(dir)) continue;
+      for (const f of readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort())
+        for (const line of readFileSync(join(dir, f), "utf8").split("\n")) {
+          if (!line) continue;
+          try { const r = JSON.parse(line); if (!re || re.test(r.text) || (r.tag && re.test(r.tag))) rows.push({ c: c.id, ...r }); } catch {}
+        }
+    }
+    rows.sort((a, b) => a.t.localeCompare(b.t));
+    const pick = rows.slice(-(args.maxResults ?? (re ? 20 : 12)));
+    if (!pick.length) return text(re ? "no matches" : "no history yet");
+    return text(pick.map((r) => `[${r.c} · ${r.t.slice(0, 16).replace("T", " ")}${r.tag ? " · " + r.tag : ""}] ${r.role === "user" ? "William" : "Tutor"}: ${String(r.text).replace(/\s+/g, " ").slice(0, 600)}`).join("\n"));
   },
 });
-export function recentChat(owner: string, c: Course, n: number) {
-  const dir = historyDir(owner, c.dir);
-  if (!existsSync(dir)) return [] as { t: string; role: string; text: string; tag?: string }[];
-  const files = readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort();
-  const rows: any[] = [];
-  for (let i = files.length - 1; i >= 0 && rows.length < n; i--) {
-    const lines = readFileSync(join(dir, files[i]!), "utf8").trim().split("\n").filter(Boolean);
-    for (let j = lines.length - 1; j >= 0 && rows.length < n; j--) { try { rows.unshift(JSON.parse(lines[j]!)); } catch {} }
-  }
-  return rows;
-}
-const readCourseChat = defineTool({
-  name: "read_course_chat",
-  description: "Read the recent conversation William had with another course's tutor (or this one), newest last.",
-  parameters: obj({ course: str({ description: "e.g. 203, ECE 252" }), messages: opt(int({ minimum: 1, maximum: 40 })) }),
-  execute: async (args, api) => {
-    const { owner, course } = who(api.conversationId);
-    const c = pickCourse(args.course, course);
-    const rows = recentChat(owner, c, args.messages ?? 12);
-    return text(rows.length ? rows.map((r) => `[${r.t.slice(0, 16)}${r.tag ? " · " + r.tag : ""}] ${r.role === "user" ? "William" : "Tutor"}: ${String(r.text).slice(0, 1200)}`).join("\n\n") : `no ${c.id} conversation yet`);
-  },
-});
-
 /* ---------- course files (read-only) ---------- */
 const TEXT_EXT = new Set([".txt", ".md", ".c", ".h", ".py", ".tex", ".csv", ".s", ".v", ".sv", ".json", ".yaml", ".yml"]);
 function courseRoot(c: Course) { return join(STUDY, c.dir); }
@@ -200,5 +184,5 @@ const loadSkill = defineTool({
 
 export const TutorTools = defineExtension({
   name: "tutor-tools",
-  tools: [remember, recall, grepHistory, readCourseChat, listFiles, searchFiles, readFile, viewPage, loadSkill],
+  tools: [remember, recall, grepHistory, listFiles, searchFiles, readFile, viewPage, loadSkill],
 });
