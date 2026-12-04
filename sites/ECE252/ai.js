@@ -1,17 +1,56 @@
-/* Ask panel: chats with ai.wzeng.dev (OpenAI-compatible). The key stays in this browser. One chat per course. */
+/* Ask panel for the study sites. Talks to ai.wzeng.dev (OpenAI-compatible).
+   One master chat and one key, shared by every *.wzeng.dev course site through store.html on a single origin,
+   with a per-site copy as fallback. Each question carries the page it was asked from. */
 (function(){
-var API='https://ai.wzeng.dev/v1',D=window.POST||{course:document.title,key:'site'},CK='ai-chat:'+D.key,LK='ai-key',MK='ai-model2';
-var chat=[];try{chat=JSON.parse(localStorage.getItem(CK))||[]}catch(e){}
-var pref={base:'gpt-6.2-astra',fast:true};try{pref=JSON.parse(localStorage.getItem(MK))||pref}catch(e){}
-var busy=false,ctrl=null,list=[];
+var API='https://ai.wzeng.dev/v1',STORE='https://ece203.wzeng.dev/store.html';
+var D=window.POST||{course:document.title,key:'site',units:[]};
+var EXAMS={'ECE 252':'Sun Dec 13, 7:30 PM','ECE 208':'Tue Dec 15, 4 PM','ECE 203':'Thu Dec 17, 9 AM','ECE 207':'Sat Dec 19, 9 AM','ECE 224':'Tue Dec 22, 9 AM'};
+var K_CHAT='ai-master',K_KEY='ai-key',K_PREF='ai-pref';
+
+/* ---------- shared storage ---------- */
+var S=(function(){
+  var frame=null,ready=null,seq=0,wait={},listeners=[],remote=/\.wzeng\.dev$/.test(location.hostname);
+  function local(op,k,v){try{if(op==='get')return localStorage.getItem(k);if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
+  if(remote){
+    ready=new Promise(function(res){
+      var done=false,t=setTimeout(function(){if(!done){done=true;remote=false;res()}},2500);
+      addEventListener('message',function(e){if(e.origin!==new URL(STORE).origin)return;var d=e.data||{};if(d.ns!=='aistore')return;
+        if(d.ready&&!done){done=true;clearTimeout(t);res()}
+        if(d.changed)listeners.forEach(function(f){f(d.changed)});
+        if(d.id&&wait[d.id]){wait[d.id](d);delete wait[d.id]}});
+      frame=document.createElement('iframe');frame.src=STORE;frame.hidden=true;frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
+      (document.body||document.documentElement).appendChild(frame);
+    });
+  }
+  function call(op,k,v){
+    if(!remote)return Promise.resolve(local(op,k,v));
+    return ready.then(function(){if(!remote)return local(op,k,v);
+      return new Promise(function(res){var id=++seq;wait[id]=function(d){res(d.value==null?null:d.value)};
+        frame.contentWindow.postMessage({ns:'aistore',id:id,op:op,k:k,v:v},new URL(STORE).origin);
+        setTimeout(function(){if(wait[id]){delete wait[id];res(local(op,k,v))}},2000)})});
+  }
+  return {get:function(k){return call('get',k).then(function(v){if(v!=null)local('set',k,v);return v})},
+          set:function(k,v){local('set',k,v);return call('set',k,v)},
+          on:function(f){listeners.push(f)}};
+})();
+
+var chat=[],pref={base:'gpt-6.2-astra',fast:true},KEY='',busy=false,ctrl=null,list=[],img=null,loaded=false;
+function loadAll(){return Promise.all([S.get(K_CHAT),S.get(K_KEY),S.get(K_PREF)]).then(function(r){
+  try{chat=JSON.parse(r[0])||[]}catch(e){chat=[]}KEY=r[1]||'';try{pref=JSON.parse(r[2])||pref}catch(e){}loaded=true})}
+function saveChat(){return S.set(K_CHAT,JSON.stringify(chat.slice(-80)))}
+S.on(function(k){if(k===K_CHAT||k===K_KEY)loadAll().then(function(){if(!el.hidden&&!busy){KEY?start(true):setup()}})});
+
+/* ---------- UI ---------- */
 var ic=function(d,w){return '<svg viewBox="0 0 16 16" width="'+(w||16)+'" height="'+(w||16)+'" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'};
 var I={chat:ic('<path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11a1 1 0 0 1-1-1z"/>'),
   x:ic('<path d="M4 4l8 8M12 4l-8 8"/>'),send:ic('<path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/>'),stop:ic('<rect x="5" y="5" width="6" height="6" rx="1" fill="currentColor"/>'),
-  plus:ic('<path d="M8 3.5v9M3.5 8h9"/>'),down:ic('<path d="M4.5 6.5L8 10l3.5-3.5"/>',14),check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),bolt:ic('<path d="M9 2.5L4 9h4l-1 4.5L12 7H8z"/>',14)};
+  trash:ic('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/>'),down:ic('<path d="M4.5 6.5L8 10l3.5-3.5"/>',14),check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),
+  bolt:ic('<path d="M9 2.5L4 9h4l-1 4.5L12 7H8z"/>',14),img:ic('<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><circle cx="6" cy="6.8" r="1.1"/><path d="M13.5 10.5l-3-3-5.5 5"/>')};
 var el=document.createElement('aside');el.className='ai';el.hidden=true;el.setAttribute('aria-label','Ask');
 el.innerHTML='<div class="ai-top"><span class="ai-tt">Ask</span><div class="ai-mw" hidden><button class="ai-mb" id="ai-mb" aria-haspopup="true"><span id="ai-ml"></span>'+I.down+'</button><div class="ai-pop" id="ai-pop" hidden></div></div>'+
-  '<button class="ai-ib" id="ai-new" aria-label="New chat" title="New chat" hidden>'+I.plus+'</button><button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
-  '<div class="ai-body" id="ai-body"></div><form class="ai-comp" id="ai-form" hidden><div class="ai-box"><textarea id="ai-in" rows="1" placeholder="Ask about this page"></textarea><button class="ai-send" id="ai-send" aria-label="Send">'+I.send+'</button></div></form>';
+  '<button class="ai-ib" id="ai-new" aria-label="Clear chat" title="Clear chat" hidden>'+I.trash+'</button><button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
+  '<div class="ai-body" id="ai-body"></div>'+
+  '<form class="ai-comp" id="ai-form" hidden><div class="ai-ctx" id="ai-ctx"></div><div class="ai-att" id="ai-att" hidden></div><div class="ai-box"><button type="button" class="ai-ib ai-pic" id="ai-pic" aria-label="Attach photo" title="Attach photo">'+I.img+'</button><input type="file" id="ai-file" accept="image/*" hidden><textarea id="ai-in" rows="1" placeholder="Ask about this page"></textarea><button class="ai-send" id="ai-send" aria-label="Send">'+I.send+'</button></div></form>';
 document.body.appendChild(el);
 var $=function(s){return el.querySelector(s)},body=$('#ai-body'),inp=$('#ai-in'),send=$('#ai-send'),pop=$('#ai-pop');
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
@@ -30,22 +69,55 @@ function md(s){
 }
 function tex(n){if(window.renderMathInElement)renderMathInElement(n,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}],throwOnError:false})}
 function art(n){return window.ART?ART.svg(n):''}
-function key(){return localStorage.getItem(LK)||''}
 function ready(on){$('.ai-mw').hidden=!on;$('#ai-new').hidden=!on;$('#ai-form').hidden=!on}
 
-/* ---- key screen ---- */
+/* ---------- where am I ---------- */
+function where(){
+  var app=document.getElementById('app'),t=app&&app.querySelector('.top .tt'),ctr=app&&app.querySelector('.top .meta, .ctr');
+  return D.course+' · '+((t&&t.textContent.trim())||'Overview')+(ctr?' · '+ctr.textContent.trim():'');
+}
+function selection(){var s=String(window.getSelection&&getSelection()||'').trim();var a=s&&getSelection().anchorNode;return s&&!(a&&el.contains(a))?s.slice(0,2000):''}
+function pageText(){
+  var app=document.getElementById('app');if(!app)return '';
+  var main=app.querySelector('.page')||app,c=main.cloneNode(true);
+  c.querySelectorAll('.katex-mathml,.pdfv,.yt,.ai-btn,svg,.steps,.hero-art').forEach(function(n){n.remove()});
+  c.querySelectorAll('.katex').forEach(function(k){var a=k.closest('.katex-display')?'$$':'$';var src=k.parentNode&&k.parentNode.querySelector&&k.parentNode.querySelector('annotation');});
+  var tx=c.innerText||'';
+  /* KaTeX: use the TeX source instead of the rendered glyph soup */
+  var srcs=[].map.call(main.querySelectorAll('.katex annotation'),function(a){return a.textContent});
+  return tx.replace(/\n{3,}/g,'\n\n').trim().slice(0,9000)+(srcs.length?'\n\n[Math on the page, as TeX: '+srcs.slice(0,60).join(' ; ').slice(0,2500)+']':'');
+}
+function context(){
+  var sel=selection();
+  var pdf=window.pdfVisibleText?pdfVisibleText():Promise.resolve(null);
+  return pdf.then(function(p){
+    var units=(D.units||[]).map(function(u,i){return (i+1)+'. '+u.title}).join('; ');
+    var s='You are William\'s study tutor inside his course study site. He is a 2B Electrical/Computer Engineering student at Waterloo preparing for finals: '+
+      Object.keys(EXAMS).map(function(k){return k+' '+EXAMS[k]}).join(', ')+'.\n'+
+      'Style: casual, short, direct. Lead with the answer. Prefer a worked example or a small table over paragraphs. Math in LaTeX ($...$ inline, $$...$$ display). No filler.\n'+
+      'Teaching: if he shares an attempt (text or photo), find the exact mistake and give a hint first unless he asks for the full solution. "Quiz me" = one question at a time, wait for his answer, then mark it. If a question in the page is unanswered, do not reveal its answer unless he asks.\n'+
+      'This is one continuing chat across all his courses; each of his messages is tagged with the page it was sent from. Answer about the page in the CURRENT context unless he clearly means something earlier.\n\n'+
+      'CURRENT CONTEXT\nSite: '+D.course+(units?' (units: '+units+')':'')+'\nPage: '+where()+' ['+location.pathname+location.hash+']\n'+
+      (sel?'\nHe highlighted:\n"""'+sel+'"""\n':'')+
+      (p&&p.text?'\nPDF in view: '+p.src+', page '+p.page+' of '+p.pages+':\n"""'+p.text.slice(0,5000)+'"""\n':'')+
+      '\nPage content:\n"""'+pageText()+'"""';
+    return {system:s,tag:where()+(sel?' · selection':'')+(p?' · '+p.src+' p'+p.page:'')};
+  });
+}
+
+/* ---------- key screen ---------- */
 function setup(err){
   ready(false);
-  body.innerHTML='<div class="ai-key">'+art('key')+'<div class="ai-kt">Connect</div><input class="inp" id="ai-k" type="password" autocomplete="off" spellcheck="false" placeholder="Paste key" aria-label="API key">'+
-    '<p class="ai-err" id="ai-err">'+(err||'')+'</p><button class="btn dark" id="ai-ks">Connect</button></div>';
+  body.innerHTML='<div class="ai-key">'+art('key')+'<div class="ai-kt">Connect</div><input class="inp" id="ai-k" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key" aria-label="API key">'+
+    '<p class="ai-err">'+(err||'')+'</p><button class="btn dark" id="ai-ks">Connect</button></div>';
   var k=$('#ai-k'),b=$('#ai-ks');setTimeout(function(){k.focus({preventScroll:true})},30);
   function go(){var v=k.value.trim();if(!v)return;b.disabled=true;b.innerHTML='<span class="spin"></span>';
     fetch(API+'/me',{headers:{Authorization:'Bearer '+v}}).then(function(r){if(r.status===401)throw new Error('Key not recognized.');if(!r.ok)throw new Error('Gateway error.');
-      localStorage.setItem(LK,v);start()}).catch(function(e){setup(/fetch|network|Load failed/i.test(e.message)?'Laptop offline.':e.message)})}
+      KEY=v;return S.set(K_KEY,v)}).then(function(){start()}).catch(function(e){setup(/fetch|network|Load failed/i.test(e.message)?'Laptop offline.':e.message)})}
   b.onclick=go;k.onkeydown=function(e){if(e.key==='Enter')go()};
 }
 
-/* ---- model menu ---- */
+/* ---------- model menu ---------- */
 function short(n){return n.replace(/ \(Personal\)/,'').replace(/^GPT-/,'GPT ').replace(/ · \w+$/,'')}
 function bases(){return list.filter(function(m){return !/-(fast|ultrafast)$/.test(m.id)})}
 function hasFast(b){return list.some(function(m){return m.id===b+'-fast'})}
@@ -59,59 +131,81 @@ function menu(){
   [].forEach.call(pop.querySelectorAll('.ai-pi'),function(b){b.onclick=function(){pref.base=b.dataset.id;savePref();menu()}});
   $('#ai-fast').onchange=function(e){pref.fast=e.target.checked;savePref()};
 }
-function savePref(){localStorage.setItem(MK,JSON.stringify(pref));label()}
+function savePref(){S.set(K_PREF,JSON.stringify(pref));label()}
 $('#ai-mb').onclick=function(e){e.stopPropagation();pop.hidden=!pop.hidden;this.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden)menu()};
-document.addEventListener('click',function(e){if(!pop.hidden&&!e.target.closest('.ai-mw'))pop.hidden=true});
+document.addEventListener('click',function(e){if(!pop.hidden&&!e.target.closest('.ai-mw')){pop.hidden=true;$('#ai-mb').setAttribute('aria-expanded',false)}});
 function loadModels(){
-  return fetch(API+'/models',{headers:{Authorization:'Bearer '+key()}}).then(function(r){return r.json()}).then(function(d){list=d.data||[];
+  return fetch(API+'/models',{headers:{Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(d){list=d.data||[];
     if(!bases().some(function(m){return m.id===pref.base})&&bases()[0])pref.base=bases()[0].id;label()}).catch(function(){$('#ai-ml').textContent='Offline'});
 }
 
-/* ---- chat ---- */
+/* ---------- chat ---------- */
 var SUG=['Explain this page','Quiz me on this','Check my work'];
 function paint(){
   if(!chat.length){body.innerHTML='<div class="ai-empty">'+art('bulb')+'<div class="ai-kt">Ask anything</div><div class="ai-sug">'+SUG.map(function(s){return '<button class="chip">'+s+'</button>'}).join('')+'</div></div>';
-    [].forEach.call(body.querySelectorAll('.ai-sug .chip'),function(c){c.onclick=function(){ask(c.textContent)}});return}
-  body.innerHTML=chat.map(function(m){return m.role==='user'?'<div class="msg u"><div>'+esc(m.content)+'</div></div>':'<div class="msg a">'+md(m.content)+'</div>'}).join('');
+    [].forEach.call(body.querySelectorAll('.ai-sug .chip'),function(c){c.onclick=function(){if(c.textContent==='Check my work'){$('#ai-file').click();inp.value='Check my work';return}ask(c.textContent)}});return}
+  var last='';
+  body.innerHTML=chat.map(function(m){
+    if(m.role==='user'){var tag=m.tag&&m.tag!==last?'<div class="ai-tag">'+esc(m.tag)+'</div>':'';last=m.tag||last;
+      return tag+'<div class="msg u"><div>'+(m.img?'<span class="ai-ph">'+I.img+'Photo</span>':'')+esc(m.content)+'</div></div>'}
+    return '<div class="msg a'+(m.err?' err':'')+'">'+md(m.content)+'</div>'}).join('');
   tex(body);body.scrollTop=body.scrollHeight;
 }
-function context(){
-  var app=document.getElementById('app'),main=app&&(app.querySelector('.step')||app.querySelector('.page'));
-  var title=(app&&app.querySelector('.top .tt')||{}).textContent||'';
-  var txt=main?main.innerText.replace(/\n{3,}/g,'\n\n').slice(0,7000):'';
-  return 'You are a study tutor for '+D.course+'. The student is studying for the final. Be concise and direct; write math in LaTeX ($...$ inline, $$...$$ display). If they share an attempt, find the specific mistake and hint before giving the full solution. "Quiz me" means ask one question at a time and wait.\n\nThe student is viewing: '+title+' ('+location.hash+').\nPage content:\n'+txt;
+function history(){
+  /* the model sees the last 24 turns; each user turn says where it was asked */
+  return chat.slice(0,-1).slice(-24).filter(function(m){return !m.err}).map(function(m){
+    return m.role==='user'?{role:'user',content:'[asked from: '+(m.tag||'?')+']'+(m.img?' [photo attached at the time]':'')+'\n'+m.content}:{role:'assistant',content:m.content}});
 }
 function ask(q){
-  if(busy||!q.trim())return;busy=true;send.innerHTML=I.stop;send.classList.add('stop');
-  chat.push({role:'user',content:q});var a={role:'assistant',content:''};chat.push(a);paint();
-  var node=body.lastChild;node.innerHTML='<div class="think"><i></i><i></i><i></i></div>';ctrl=new AbortController();
-  fetch(API+'/chat/completions',{method:'POST',signal:ctrl.signal,headers:{Authorization:'Bearer '+key(),'Content-Type':'application/json'},
-    body:JSON.stringify({model:model(),stream:true,messages:[{role:'system',content:context()}].concat(chat.slice(0,-1).slice(-20))})})
-  .then(function(r){
-    if(r.status===401){localStorage.removeItem(LK);throw new Error('key')}
-    if(!r.ok)return r.json().then(function(j){throw new Error(j.error&&j.error.message||'Error '+r.status)});
-    var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
-    return (function pump(){return rd.read().then(function(x){
-      if(x.done)return;buf+=dec.decode(x.value,{stream:true});var parts=buf.split('\n\n');buf=parts.pop();
-      parts.forEach(function(p){var l=p.replace(/^data:\s*/,'');if(!l||l==='[DONE]')return;var j;try{j=JSON.parse(l)}catch(e){return}
-        if(j.error)throw new Error(j.error.message);var c=j.choices&&j.choices[0]&&j.choices[0].delta.content;if(c){a.content+=c;node.innerHTML=md(a.content);body.scrollTop=body.scrollHeight}});
-      return pump()})})();
-  })
-  .catch(function(e){if(e.name==='AbortError')return;if(e.message==='key'){chat.splice(-2);setup('Key no longer works.');return}
-    a.content+=(a.content?'\n\n':'')+(/fetch|network|Load failed/i.test(e.message)?'Laptop offline.':e.message);a.err=1})
-  .then(function(){busy=false;ctrl=null;send.innerHTML=I.send;send.classList.remove('stop');if(!a.content)chat.splice(-2);
-    localStorage.setItem(CK,JSON.stringify(chat.slice(-60)));if(key())paint()});
+  if(busy||(!q.trim()&&!img))return;busy=true;send.innerHTML=I.stop;send.classList.add('stop');
+  var photo=img;img=null;$('#ai-att').hidden=true;$('#ai-att').innerHTML='';
+  context().then(function(cx){
+    var u={role:'user',content:q.trim()||'Check my work',tag:cx.tag,img:!!photo};chat.push(u);var a={role:'assistant',content:''};chat.push(a);paint();
+    var node=body.lastChild;node.innerHTML='<div class="think"><i></i><i></i><i></i></div>';ctrl=new AbortController();
+    var cur=photo?{role:'user',content:[{type:'text',text:'[asked from: '+cx.tag+']\n'+u.content},{type:'image_url',image_url:{url:photo}}]}:{role:'user',content:'[asked from: '+cx.tag+']\n'+u.content};
+    return fetch(API+'/chat/completions',{method:'POST',signal:ctrl.signal,headers:{Authorization:'Bearer '+KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({model:model(),stream:true,messages:[{role:'system',content:cx.system}].concat(history().slice(0,-1),[cur])})})
+    .then(function(r){
+      if(r.status===401){throw new Error('key')}
+      if(!r.ok)return r.json().then(function(j){throw new Error(j.error&&j.error.message||'Error '+r.status)});
+      var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
+      return (function pump(){return rd.read().then(function(x){
+        if(x.done)return;buf+=dec.decode(x.value,{stream:true});var parts=buf.split('\n\n');buf=parts.pop();
+        parts.forEach(function(p){var l=p.replace(/^data:\s*/,'');if(!l||l==='[DONE]')return;var j;try{j=JSON.parse(l)}catch(e){return}
+          if(j.error)throw new Error(j.error.message);var c=j.choices&&j.choices[0]&&j.choices[0].delta.content;if(c){a.content+=c;node.innerHTML=md(a.content);body.scrollTop=body.scrollHeight}});
+        return pump()})})();
+    })
+    .catch(function(e){if(e.name==='AbortError')return;if(e.message==='key'){chat.splice(-2);KEY='';S.set(K_KEY,null);setup('Key no longer works.');throw e}
+      a.content+=(a.content?'\n\n':'')+(/fetch|network|Load failed/i.test(e.message)?'Laptop offline.':e.message);a.err=1});
+  }).catch(function(){}).then(function(){busy=false;ctrl=null;send.innerHTML=I.send;send.classList.remove('stop');
+    if(chat.length&&chat[chat.length-1].role==='assistant'&&!chat[chat.length-1].content)chat.splice(-2);saveChat();if(KEY)paint()});
 }
+
+/* photo: picked, pasted or dropped; downscaled so it travels fast */
+function attach(file){if(!file||!/^image\//.test(file.type))return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){
+  var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.85);
+  var a=$('#ai-att');a.hidden=false;a.innerHTML='<img src="'+img+'" alt=""><button type="button" class="ai-ib" aria-label="Remove photo">'+I.x+'</button>';
+  a.querySelector('button').onclick=function(){img=null;a.hidden=true;a.innerHTML=''};inp.focus()};im.src=r.result};r.readAsDataURL(file)}
+$('#ai-pic').onclick=function(){$('#ai-file').click()};
+$('#ai-file').onchange=function(e){attach(e.target.files[0]);e.target.value=''};
+inp.addEventListener('paste',function(e){var it=[].filter.call(e.clipboardData&&e.clipboardData.items||[],function(i){return /^image\//.test(i.type)})[0];if(it){e.preventDefault();attach(it.getAsFile())}});
+el.addEventListener('dragover',function(e){e.preventDefault()});el.addEventListener('drop',function(e){e.preventDefault();attach(e.dataTransfer.files[0])});
+
+function ctxLine(){var s=selection();$('#ai-ctx').textContent=where()+(s?' · selection':'')}
 $('#ai-form').onsubmit=function(e){e.preventDefault();if(busy){ctrl&&ctrl.abort();return}var q=inp.value;inp.value='';inp.style.height='';ask(q)};
 inp.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ai-form').requestSubmit()}};
 inp.oninput=function(){inp.style.height='';inp.style.height=Math.min(inp.scrollHeight,160)+'px'};
-$('#ai-new').onclick=function(){if(busy&&ctrl)ctrl.abort();chat=[];localStorage.removeItem(CK);paint();inp.focus()};
-function start(){ready(true);loadModels();paint();setTimeout(function(){inp.focus({preventScroll:true})},30)}
+inp.onfocus=ctxLine;document.addEventListener('selectionchange',function(){if(!el.hidden)ctxLine()});
+$('#ai-new').onclick=function(){if(chat.length&&!confirm('Clear the chat on every course?'))return;if(busy&&ctrl)ctrl.abort();chat=[];saveChat();paint();inp.focus()};
+function start(quiet){ready(true);loadModels();paint();ctxLine();if(!quiet)setTimeout(function(){inp.focus({preventScroll:true})},30)}
 function toggle(on){on=on===undefined?el.hidden:on;el.hidden=!on;document.body.classList.toggle('ai-open',on);pop.hidden=true;
-  if(on){if(!key())setup();else start()}}
+  if(on){body.innerHTML='';(loaded?Promise.resolve():loadAll()).then(function(){KEY?start():setup()})}}
 $('#ai-close').onclick=function(){toggle(false)};
 window.aiToggle=toggle;
 document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();toggle()}if(e.key==='Escape'&&!el.hidden){if(!pop.hidden)pop.hidden=true;else toggle(false)}});
+window.addEventListener('hashchange',function(){if(!el.hidden)setTimeout(ctxLine,50)});
 function btn(){var t=document.querySelector('#app .top');if(t&&!t.querySelector('.ai-btn')){var b=document.createElement('button');b.className='ai-btn';b.setAttribute('aria-label','Ask');b.innerHTML=I.chat+'<span>Ask</span>';b.onclick=function(){toggle()};t.appendChild(b)}}
 new MutationObserver(btn).observe(document.getElementById('app')||document.body,{childList:true});btn();
+loadAll();
 })();

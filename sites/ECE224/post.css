@@ -576,3 +576,13 @@ main#app .yt svg,main#app .pdfv svg{filter:none}
 @media (min-width:1200px){body.ai-open main#app{margin-right:400px}body.ai-open .navbar{right:400px}}
 @media (max-width:900px){.ai-btn span{display:none}}
 @media (max-width:600px){.ai{width:100%;border-left:0;box-shadow:none}}
+.ai-tag{font:500 11.5px var(--sans);color:var(--quiet);text-align:right;margin:0 2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-ph{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted-fg);margin-right:6px;vertical-align:-2px}
+.ai-body .msg.a.err{color:var(--destructive)}
+.ai-ctx{font:500 11.5px var(--sans);color:var(--quiet);padding:0 6px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-att{position:relative;display:inline-block;margin:0 0 8px 4px}
+.ai-att[hidden]{display:none}
+.ai-att img{display:block;height:64px;border-radius:10px;border:1px solid var(--hairline)}
+.ai-att .ai-ib{position:absolute;top:-8px;right:-8px;width:22px;height:22px;background:var(--surface);border:1px solid var(--border);border-radius:999px}
+.ai-box .ai-pic{width:30px;height:30px;margin-left:-8px;flex:none}
+.ai-box{padding-left:12px}

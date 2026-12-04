@@ -9,9 +9,9 @@ function render(el){
   if(/^http:\/\/127\.0\.0\.1/.test(src))setTimeout(function(){var l=el.querySelector('.pdfload');if(l&&!el.querySelector('canvas'))l.innerHTML='Loading from your laptop…<br><span style="font-size:13px">If your browser asks to <b>access devices on your local network</b>, click Allow. Or open the <a href="http://127.0.0.1:8763/.slop/'+location.host.split('.')[0].toUpperCase()+'/site/'+location.hash+'">laptop version of this page</a>.</span>'},4000);
   lib().then(function(L){return docs[src]||(docs[src]=L.getDocument(src).promise)}).then(function(doc){
     el.innerHTML='';
-    var w=el.clientWidth||700,dpr=Math.min(window.devicePixelRatio||1,2.5),chain=Promise.resolve();
+    el._doc=doc;var w=el.clientWidth||700;el._w=w,dpr=Math.min(window.devicePixelRatio||1,2.5),chain=Promise.resolve();
     for(var i=1;i<=doc.numPages;i++)(function(i){
-      var box=document.createElement('div');box.className='pdfpage';var c=document.createElement('canvas');box.appendChild(c);el.appendChild(box);
+      var box=document.createElement('div');box.className='pdfpage';box.dataset.p=i;var c=document.createElement('canvas');box.appendChild(c);el.appendChild(box);
       chain=chain.then(function(){return doc.getPage(i)}).then(function(p){
         var v=p.getViewport({scale:1}),cr=el.dataset.crop==='0',fx=cr?0:0.085,fy=cr?0:0.05,W=w/(1-2*fx),k=W/v.width,dd=Math.min(dpr,Math.sqrt(14e6/(W*v.height*k))),vp=p.getViewport({scale:k*dd});
         c.width=Math.round(vp.width);c.height=Math.round(vp.height);
@@ -26,9 +26,19 @@ function render(el){
 function scan(){document.querySelectorAll('.yt:not([data-done])').forEach(function(el){el.dataset.done=1;el.onclick=function(){el.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+el.dataset.id+'?autoplay=1&rel=0'+(el.dataset.t?'&start='+el.dataset.t:'')+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'}});
   document.querySelectorAll('.pdfv:not([data-done])').forEach(function(el){if(el.offsetParent!==null)render(el)})}
 window.pdfScan=scan;
+/* text of the PDF page nearest the middle of the screen, for the Ask panel */
+window.pdfVisibleText=function(){var best=null,bd=1e9,mid=innerHeight/2;
+  document.querySelectorAll('.pdfpage').forEach(function(b){if(b.offsetParent===null)return;var r=b.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;var d=Math.abs((r.top+r.bottom)/2-mid);if(d<bd){bd=d;best=b}});
+  if(!best)return Promise.resolve(null);var v=best.closest('.pdfv'),doc=v&&v._doc;if(!doc)return Promise.resolve(null);var n=+best.dataset.p;
+  return doc.getPage(n).then(function(p){return p.getTextContent()}).then(function(t){return {page:n,pages:doc.numPages,src:v.dataset.src.split('/').pop(),text:t.items.map(function(i){return i.str+(i.hasEOL?'\n':'')}).join(' ').replace(/[ \t]+/g,' ')}}).catch(function(){return null})};
 document.addEventListener('click',function(e){var b=e.target.closest('.rtab');if(!b)return;var box=b.closest('.rsw');
   box.querySelectorAll('.rtab').forEach(function(x){x.classList.toggle('on',x===b)});
   box.querySelectorAll('.rpane').forEach(function(x){x.hidden=x.dataset.k!==b.dataset.k});scan()});
+/* re-fit PDFs when the column width changes (Ask panel opening, window resize) */
+var RO=window.ResizeObserver&&new ResizeObserver(function(es){es.forEach(function(e){var el=e.target;if(!el._w||!el.querySelector('canvas'))return;
+  if(Math.abs(el.clientWidth-el._w)>8){clearTimeout(el._t);el._t=setTimeout(function(){var y=scrollY;el.removeAttribute('data-done');render(el);setTimeout(function(){scrollTo(0,y)},60)},180)}})});
+document.addEventListener('DOMContentLoaded',function(){});
+new MutationObserver(function(){if(RO)document.querySelectorAll('.pdfv:not([data-ro])').forEach(function(el){el.dataset.ro=1;RO.observe(el)})}).observe(document.documentElement,{childList:true,subtree:true});
 new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',scan);
 var st=document.createElement('style');st.textContent='.pdfv{margin:12px 0 0;background:var(--panel);border:1px solid var(--hairline);border-radius:12px;padding:10px 0;overflow:hidden}.pdfpage{display:block;overflow:hidden;margin:0 auto 10px;background:#fff;border-radius:4px}.pdfpage:last-child{margin-bottom:0}.pdfload{padding:30px;text-align:center;color:var(--muted-fg);font-size:14px}.pdfload a{color:var(--foreground)}.yt{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0d0c0c center/cover no-repeat;cursor:pointer;margin:8px 0 4px;border:1px solid var(--hairline)}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.yt .pl{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(transparent 50%,rgb(0 0 0/.6))}.yt .pl i{width:56px;height:56px;border-radius:50%;background:rgb(252 252 252/.92);display:grid;place-items:center}.yt .cap{position:absolute;left:14px;bottom:10px;color:#fff;font:500 14px var(--sans)}.vlist{display:flex;flex-direction:column;gap:12px;margin:12px 0}.rsw .rtabs{display:inline-flex;gap:0;margin:16px 0 0;border-radius:999px}.rtab{border:0;background:none;height:32px;padding:0 14px;border-radius:999px;color:var(--muted-fg);cursor:pointer;font:550 13px var(--sans);letter-spacing:-.2px}.rtab.on{background:var(--accent);color:var(--foreground)}.rpane[hidden]{display:none}.pdfv[data-crop="0"] .pdfpage{margin-bottom:10px}';
