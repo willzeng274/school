@@ -6,8 +6,8 @@
 set -e
 c=$1; E="${0:A:h}"; S="$E/../sites/ECE$c"
 mkdir -p "$S"
-cp "$E/post.js" "$E/post-extra.js" "$E/pdfview.js" "$S/"
-cat "$E/post.css" "$E/extra.css" > "$S/post.css"
+cp "$E/post.js" "$E/post-extra.js" "$E/pdfview.js" "$E/illus.js" "$S/"
+cp "$E/post.css" "$S/post.css"
 [ -f "$E/content/$c.js" ] && cp "$E/content/$c.js" "$S/post-data.js"
 [ -f "$E/content/learn$c.js" ] && cp "$E/content/learn$c.js" "$S/post-learn.js"
 [ -f "$E/content/prob$c.js" ] && cp "$E/content/prob$c.js" "$S/post-problems.js" || true
