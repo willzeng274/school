@@ -1,0 +1,8 @@
+findpng2  (ECE252 lab 4)
+
+build:   make          clean:  make clean
+run:     ./findpng2 -t 10 -m 20 -v log.txt http://ece252-1.uwaterloo.ca/lab4
+
+src/findpng2.c   the program (option parsing, timing, output file done; crawler TODO)
+include/         your headers
+starter/         course curl + libxml2 example, for reference, not compiled
