@@ -586,3 +586,21 @@ main#app .yt svg,main#app .pdfv svg{filter:none}
 .ai-att .ai-ib{position:absolute;top:-8px;right:-8px;width:22px;height:22px;background:var(--surface);border:1px solid var(--border);border-radius:999px}
 .ai-box .ai-pic{width:30px;height:30px;margin-left:-8px;flex:none}
 .ai-box{padding-left:12px}
+/* ---- Ask: rendered answers ---- */
+.ai-body .msg.a h1,.ai-body .msg.a h2,.ai-body .msg.a h3,.ai-body .msg.a h4{font:600 14.5px/1.4 var(--sans);margin:14px 0 6px;color:var(--foreground)}
+.ai-body .msg.a strong{color:var(--foreground);font-weight:600}
+.ai-body .msg.a blockquote{margin:8px 0;padding:2px 0 2px 12px;border-left:2px solid var(--input);color:var(--muted-fg)}
+.ai-body .msg.a hr{border:0;border-top:1px solid var(--hairline);margin:14px 0}
+.ai-body .msg.a a{color:var(--foreground);text-decoration:underline;text-decoration-color:var(--input);text-underline-offset:3px}
+.ai-body .msg.a pre{background:#0d0c0c;border:1px solid var(--hairline);border-radius:10px;padding:10px 12px;overflow-x:auto;font:12.5px/1.55 var(--mono);margin:8px 0 12px}
+.ai-body .msg.a pre code{background:none;padding:0;font:inherit;color:#e8e8e8}
+.ai-body .msg.a li>p{margin:0}
+.ai-body .msg.a .katex{font-size:1.06em}
+.ai-math{position:relative;margin:10px 0 12px;padding:6px 4px;overflow-x:auto;overflow-y:hidden;text-align:center;border-radius:8px;cursor:copy;transition:background-color .15s}
+.ai-math:hover{background:var(--w06)}
+.ai-math .katex-display{margin:0}
+.ai-math .katex{font-size:1.12em}
+.ai-math.copied::after{content:"Copied";position:absolute;top:4px;right:8px;font:500 11px var(--sans);color:var(--muted-fg)}
+.ai-work{display:flex;align-items:center;gap:10px}.ai-work .think{padding:4px 0}
+.ai-st{font:500 12.5px var(--sans);color:var(--muted-fg)}
+.ai-note{text-align:center;font:500 11.5px var(--sans);color:var(--quiet);margin:4px 0 16px}
