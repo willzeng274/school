@@ -668,8 +668,8 @@ POST.units.forEach(function(u){
   var read='<span class="tag">Read · L'+ls.map(function(l){return l.n}).join(' + L')+'</span><h3>'+ls.map(function(l){return l.title}).join(' / ')+'</h3>'+
     '<div class="rnotes"><b>While reading, note:</b><ul>'+ls.map(function(l){return l.notes.map(function(x){return '<li>'+x+'</li>'}).join('')}).join('')+'</ul></div>'+
     '<div class="rsw"><div class="rtabs"><button class="rtab on" data-k="n">Notes</button><button class="rtab" data-k="s">Slides</button></div>'+
-    '<div class="rpane" data-k="n">'+ls.map(function(l){return '<div class="pdfv" data-src="/notes/L'+l.n+'.pdf"></div>'}).join('')+'</div>'+
-    '<div class="rpane" data-k="s" hidden>'+ls.map(function(l){return '<div class="pdfv" data-crop="0" data-src="/notes/L'+l.n+'s.pdf"></div>'}).join('')+'</div></div>';
+    '<div class="rpane" data-k="n">'+ls.map(function(l){return '<div class="pdfv" data-src="notes/L'+l.n+'.pdf"></div>'}).join('')+'</div>'+
+    '<div class="rpane" data-k="s" hidden>'+ls.map(function(l){return '<div class="pdfv" data-crop="0" data-src="notes/L'+l.n+'s.pdf"></div>'}).join('')+'</div></div>';
   var probs=[];ls.forEach(function(l){probs=probs.concat(l.probs)});
   var pr='<span class="tag">Problems · on paper</span><p class="note">Do each one before opening the solution.</p>'+probs.map(function(p,i){
     return '<div class="pq"><div class="pqh"><b>'+(i+1)+'. '+p.tag+'</b><span>'+p.lvl+'</span></div>'+p.q+'<details><summary>Solution</summary>'+p.s+'</details></div>'}).join('');
