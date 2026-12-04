@@ -10,7 +10,7 @@ import { COURSES, DATA, course as findCourse, type Course } from "./config";
 import { routerModels, PROVIDER, WORK } from "./models";
 import { CONTEXT, CORE, IDENTITY, MATH, MEMORY, SKILLS, TEACHING, TOOLS } from "./prompt";
 import { appendHistory, convs, facts } from "./store";
-import { recentChat, TutorTools } from "./tools";
+import { TutorTools } from "./tools";
 
 const courseOf = (conversationId: any): Course | undefined => {
   const row = convs.byConv(conversationId);
@@ -97,11 +97,6 @@ function reminder(owner: string, c: Course, conv: Conversation, page: Page | und
   }
   const mem = facts.list(owner);
   if (mem.length) parts.push(`<memory>\n${mem.map((f) => `- ${f.key}: ${f.value}`).join("\n")}\n</memory>`);
-  const others = COURSES.filter((x) => x.id !== c.id).map((x) => {
-    const last = recentChat(owner, x, 6).filter((r) => r.role === "user").slice(-2);
-    return last.length ? `- ${x.id}: ${last.map((r) => `"${String(r.text).replace(/\s+/g, " ").slice(0, 140)}" (${r.t.slice(5, 16).replace("T", " ")})`).join("; ")}` : "";
-  }).filter(Boolean);
-  if (others.length) parts.push(`# other courses (his latest questions)\n${others.join("\n")}`);
   return `<system_reminder>\n${parts.join("\n\n")}\n</system_reminder>`;
 }
 
