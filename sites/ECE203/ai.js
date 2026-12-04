@@ -1,11 +1,12 @@
 /* Ask panel for the study sites. Talks to ai.wzeng.dev (OpenAI-compatible).
-   One master chat and one key, shared by every *.wzeng.dev course site through store.html on a single origin,
-   with a per-site copy as fallback. Each question carries the page it was asked from. */
+   One chat per course. Storage is shared by every *.wzeng.dev course site through store.html on a single origin
+   (one key for all; each course's tutor can read the other courses' recent chats), with a per-site copy as fallback. */
 (function(){
 var API='https://ai.wzeng.dev/v1',STORE='https://ece203.wzeng.dev/store.html';
 var D=window.POST||{course:document.title,key:'site',units:[]};
 var EXAMS={'ECE 252':'Sun Dec 13, 7:30 PM','ECE 208':'Tue Dec 15, 4 PM','ECE 203':'Thu Dec 17, 9 AM','ECE 207':'Sat Dec 19, 9 AM','ECE 224':'Tue Dec 22, 9 AM'};
-var K_CHAT='ai-master',K_KEY='ai-key',K_PREF='ai-pref';
+var COURSES=['ECE 203','ECE 207','ECE 208','ECE 224','ECE 252'];
+var ck=function(c){return 'ai-chat:'+c},K_CHAT=ck(D.course),K_KEY='ai-key',K_PREF='ai-pref';
 
 /* ---------- shared storage ---------- */
 var S=(function(){
@@ -35,8 +36,22 @@ var S=(function(){
 })();
 
 var chat=[],pref={base:'gpt-6.2-astra',fast:true},KEY='',busy=false,ctrl=null,list=[],img=null,loaded=false;
-function loadAll(){return Promise.all([S.get(K_CHAT),S.get(K_KEY),S.get(K_PREF)]).then(function(r){
-  try{chat=JSON.parse(r[0])||[]}catch(e){chat=[]}KEY=r[1]||'';try{pref=JSON.parse(r[2])||pref}catch(e){}loaded=true})}
+function parse(v,d){try{return JSON.parse(v)||d}catch(e){return d}}
+/* one-time: split the old shared chat into per-course chats */
+function migrate(){return S.get('ai-master').then(function(v){var old=parse(v,[]);if(!old.length)return;var by={};
+  for(var i=0;i<old.length;i++){var m=old[i];if(m.role!=='user')continue;var c=COURSES.filter(function(x){return (m.tag||'').indexOf(x)===0})[0]||D.course;(by[c]=by[c]||[]).push(m);if(old[i+1]&&old[i+1].role==='assistant')by[c].push(old[++i])}
+  return Promise.all(Object.keys(by).map(function(c){return S.get(ck(c)).then(function(cur){return S.set(ck(c),JSON.stringify(parse(cur,[]).concat(by[c]).slice(-80)))})})).then(function(){return S.set('ai-master',null)})})}
+function loadAll(){return migrate().then(function(){return Promise.all([S.get(K_CHAT),S.get(K_KEY),S.get(K_PREF)])}).then(function(r){
+  chat=parse(r[0],[]);KEY=r[1]||'';pref=parse(r[2],pref);loaded=true})}
+/* what this course is about, so the other courses' agents can see it */
+S.set('ai-units:'+D.course,JSON.stringify((D.units||[]).map(function(u){return u.title})));
+function others(){
+  return Promise.all(COURSES.filter(function(c){return c!==D.course}).map(function(c){return Promise.all([S.get(ck(c)),S.get('ai-units:'+c)]).then(function(r){
+    var h=parse(r[0],[]).filter(function(m){return !m.err}).slice(-6),u=parse(r[1],[]);
+    if(!h.length&&!u.length)return '';
+    return '### '+c+' (final '+EXAMS[c]+')'+(u.length?'\nUnits: '+u.join('; '):'')+(h.length?'\nRecent chat:\n'+h.map(function(m){return (m.role==='user'?'William: ':'Tutor: ')+m.content.replace(/\s+/g,' ').slice(0,350)}).join('\n'):'')})}))
+  .then(function(a){return a.filter(Boolean).join('\n\n')});
+}
 function saveChat(){return S.set(K_CHAT,JSON.stringify(chat.slice(-80)))}
 S.on(function(k){if(k===K_CHAT||k===K_KEY)loadAll().then(function(){if(!el.hidden&&!busy){KEY?start(true):setup()}})});
 
@@ -47,8 +62,8 @@ var I={chat:ic('<path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5
   trash:ic('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/>'),down:ic('<path d="M4.5 6.5L8 10l3.5-3.5"/>',14),check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),
   bolt:ic('<path d="M9 2.5L4 9h4l-1 4.5L12 7H8z"/>',14),img:ic('<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><circle cx="6" cy="6.8" r="1.1"/><path d="M13.5 10.5l-3-3-5.5 5"/>')};
 var el=document.createElement('aside');el.className='ai';el.hidden=true;el.setAttribute('aria-label','Ask');
-el.innerHTML='<div class="ai-top"><span class="ai-tt">Ask</span><div class="ai-mw" hidden><button class="ai-mb" id="ai-mb" aria-haspopup="true"><span id="ai-ml"></span>'+I.down+'</button><div class="ai-pop" id="ai-pop" hidden></div></div>'+
-  '<button class="ai-ib" id="ai-new" aria-label="Clear chat" title="Clear chat" hidden>'+I.trash+'</button><button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
+el.innerHTML='<div class="ai-top"><span class="ai-tt">Ask · '+D.course.replace('ECE ','')+'</span><div class="ai-mw" hidden><button class="ai-mb" id="ai-mb" aria-haspopup="true"><span id="ai-ml"></span>'+I.down+'</button><div class="ai-pop" id="ai-pop" hidden></div></div>'+
+  '<button class="ai-ib" id="ai-new" aria-label="Clear chat" title="Clear this course chat" hidden>'+I.trash+'</button><button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
   '<div class="ai-body" id="ai-body"></div>'+
   '<form class="ai-comp" id="ai-form" hidden><div class="ai-ctx" id="ai-ctx"></div><div class="ai-att" id="ai-att" hidden></div><div class="ai-box"><button type="button" class="ai-ib ai-pic" id="ai-pic" aria-label="Attach photo" title="Attach photo">'+I.img+'</button><input type="file" id="ai-file" accept="image/*" hidden><textarea id="ai-in" rows="1" placeholder="Ask about this page"></textarea><button class="ai-send" id="ai-send" aria-label="Send">'+I.send+'</button></div></form>';
 document.body.appendChild(el);
@@ -72,9 +87,9 @@ function art(n){return window.ART?ART.svg(n):''}
 function ready(on){$('.ai-mw').hidden=!on;$('#ai-new').hidden=!on;$('#ai-form').hidden=!on}
 
 /* ---------- where am I ---------- */
-function where(){
+function where(full){
   var app=document.getElementById('app'),t=app&&app.querySelector('.top .tt'),ctr=app&&app.querySelector('.top .meta, .ctr');
-  return D.course+' · '+((t&&t.textContent.trim())||'Overview')+(ctr?' · '+ctr.textContent.trim():'');
+  return (full===false?'':D.course+' · ')+((t&&t.textContent.trim())||'Overview')+(ctr?' · '+ctr.textContent.trim():'');
 }
 function selection(){var s=String(window.getSelection&&getSelection()||'').trim();var a=s&&getSelection().anchorNode;return s&&!(a&&el.contains(a))?s.slice(0,2000):''}
 function pageText(){
@@ -90,18 +105,19 @@ function pageText(){
 function context(){
   var sel=selection();
   var pdf=window.pdfVisibleText?pdfVisibleText():Promise.resolve(null);
-  return pdf.then(function(p){
+  return Promise.all([pdf,others()]).then(function(r){var p=r[0],oth=r[1];
     var units=(D.units||[]).map(function(u,i){return (i+1)+'. '+u.title}).join('; ');
     var s='You are William\'s study tutor inside his course study site. He is a 2B Electrical/Computer Engineering student at Waterloo preparing for finals: '+
       Object.keys(EXAMS).map(function(k){return k+' '+EXAMS[k]}).join(', ')+'.\n'+
       'Style: casual, short, direct. Lead with the answer. Prefer a worked example or a small table over paragraphs. Math in LaTeX ($...$ inline, $$...$$ display). No filler.\n'+
       'Teaching: if he shares an attempt (text or photo), find the exact mistake and give a hint first unless he asks for the full solution. "Quiz me" = one question at a time, wait for his answer, then mark it. If a question in the page is unanswered, do not reveal its answer unless he asks.\n'+
-      'This is one continuing chat across all his courses; each of his messages is tagged with the page it was sent from. Answer about the page in the CURRENT context unless he clearly means something earlier.\n\n'+
+      'You are the '+D.course+' tutor. Tutors for his other courses exist; their recent conversations are summarized below so you can connect ideas across courses (e.g. a 203 probability idea used in 224 error codes) and know what he has been working on. Stay focused on '+D.course+' unless he asks otherwise. Each of his messages is tagged with the page it was sent from.\n\n'+
       'CURRENT CONTEXT\nSite: '+D.course+(units?' (units: '+units+')':'')+'\nPage: '+where()+' ['+location.pathname+location.hash+']\n'+
       (sel?'\nHe highlighted:\n"""'+sel+'"""\n':'')+
       (p&&p.text?'\nPDF in view: '+p.src+', page '+p.page+' of '+p.pages+':\n"""'+p.text.slice(0,5000)+'"""\n':'')+
-      '\nPage content:\n"""'+pageText()+'"""';
-    return {system:s,tag:where()+(sel?' · selection':'')+(p?' · '+p.src+' p'+p.page:'')};
+      '\nPage content:\n"""'+pageText()+'"""'+
+      (oth?'\n\nOTHER COURSES (read-only context)\n'+oth:'');
+    return {system:s,tag:where(false)+(sel?' · selection':'')+(p?' · '+p.src+' p'+p.page:'')};
   });
 }
 
@@ -192,12 +208,12 @@ $('#ai-file').onchange=function(e){attach(e.target.files[0]);e.target.value=''};
 inp.addEventListener('paste',function(e){var it=[].filter.call(e.clipboardData&&e.clipboardData.items||[],function(i){return /^image\//.test(i.type)})[0];if(it){e.preventDefault();attach(it.getAsFile())}});
 el.addEventListener('dragover',function(e){e.preventDefault()});el.addEventListener('drop',function(e){e.preventDefault();attach(e.dataTransfer.files[0])});
 
-function ctxLine(){var s=selection();$('#ai-ctx').textContent=where()+(s?' · selection':'')}
+function ctxLine(){var s=selection();$('#ai-ctx').textContent=where(false)+(s?' · selection':'')}
 $('#ai-form').onsubmit=function(e){e.preventDefault();if(busy){ctrl&&ctrl.abort();return}var q=inp.value;inp.value='';inp.style.height='';ask(q)};
 inp.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ai-form').requestSubmit()}};
 inp.oninput=function(){inp.style.height='';inp.style.height=Math.min(inp.scrollHeight,160)+'px'};
 inp.onfocus=ctxLine;document.addEventListener('selectionchange',function(){if(!el.hidden)ctxLine()});
-$('#ai-new').onclick=function(){if(chat.length&&!confirm('Clear the chat on every course?'))return;if(busy&&ctrl)ctrl.abort();chat=[];saveChat();paint();inp.focus()};
+$('#ai-new').onclick=function(){if(chat.length&&!confirm('Clear the '+D.course+' chat?'))return;if(busy&&ctrl)ctrl.abort();chat=[];saveChat();paint();inp.focus()};
 function start(quiet){ready(true);loadModels();paint();ctxLine();if(!quiet)setTimeout(function(){inp.focus({preventScroll:true})},30)}
 function toggle(on){on=on===undefined?el.hidden:on;el.hidden=!on;document.body.classList.toggle('ai-open',on);pop.hidden=true;
   if(on){body.innerHTML='';(loaded?Promise.resolve():loadAll()).then(function(){KEY?start():setup()})}}

@@ -523,7 +523,7 @@ main#app .yt svg,main#app .pdfv svg{filter:none}
 .ai[hidden]{display:none}
 .ai svg{filter:none!important}
 .ai-top{display:flex;align-items:center;gap:4px;height:var(--bar-h);padding:0 10px 0 18px;border-bottom:1px solid var(--hairline);flex:none}
-.ai-tt{font:500 13.5px var(--sans);letter-spacing:-.1px;margin-right:auto}
+.ai-tt{font:500 13.5px var(--sans);letter-spacing:-.1px;margin-right:auto;white-space:nowrap}
 .ai-ib{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:var(--r-nav);background:none;color:var(--muted-fg);cursor:pointer}
 .ai-ib:hover{background:var(--accent);color:var(--foreground)}
 .ai-ib[hidden],.ai-mw[hidden]{display:none}
