@@ -1,0 +1,9 @@
+paster2  (ECE252 lab 3)
+
+build:   make          clean:  make clean
+run:     ./paster2 B P C X N      e.g. ./paster2 2 1 3 10 1
+
+src/paster2.c   the program
+src/lab_png.c   PNG chunk helpers from lab 1
+src/crc.c, src/zutil.c, include/*.h   starter utilities
+starter/        course starter code for reference, not compiled

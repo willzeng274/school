@@ -1,0 +1,39 @@
+Input: 
+./lab3 buffer_size num_readings rand_seed
+./lab3 3 20 99
+outputs:
+A bunch of doubles to 2 decimal points
+
+Struct: to store shared data
+
+Main:
+Create shared memory
+shmget: size of shareddata and buffer
+shmat
+Initialize 2 semaphores (one for full, one for empty)
+sem_init
+fork()
+
+Producer:
+For loop(0 to num_readings-1)
+Use seed to generate random number
+Plug number into a given formula to get the temp
+Wait for semEmpty
+Store in circular buffer
+Update semFull
+
+Consumer: Sliding window (prints average of latest 10 temp readings sent by producer)
+For loop(0 to num_readings-1) 
+Wait for semFull
+Take temp out of circular buffer
+Update semEmpty
+(Bunch of logic given in pseudocode so just follow exactly as they give)
+Print average in decimal
+
+Final cleanup:
+sem_destroy (semEmpty & semFull)
+shmdt (shared data)
+shmctl 
+
+*Need to know circular buffer
+*write down IPC constants 
