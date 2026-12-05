@@ -151,7 +151,7 @@ document.addEventListener('DOMContentLoaded',function(){
       '<span class="fact"><span class="fbar"><i style="width:'+Math.round(100*dn/D.units.length)+'%"></i></span><b>'+dn+'</b>/'+D.units.length+' units</span></div></div>'+
       (window.ART?ART.hero(HERO[D.course]||'books'):'')+'</div>'+
       '<a class="next" href="#/u/'+cont+'">'+art(subj(cu),'lg')+'<span class="next-b"><span class="next-t">'+cu.title+'</span></span><span class="btn dark">'+(S.last?'Continue':'Start')+'</span></a>'+
-      '<div class="also"><a href="#/g/all">Practice'+nb(tot)+'</a>'+(due?'<a href="#/r">Recall'+nb(due)+'</a>':'')+(mi?'<a href="#/g/missed">Missed'+nb(mi)+'</a>':'')+'</div>'+
+      '<div class="also"><a href="#/g/all">Practice'+nb(tot)+'</a>'+(due?'<a href="#/r">Recall'+nb(due)+'</a>':(oePool().length?'<a href="#/r/all">Recall all'+nb(oePool().length)+'</a>':''))+(mi?'<a href="#/g/missed">Missed'+nb(mi)+'</a>':'')+'</div>'+
       '<h2 class="h2">Units</h2><div class="panel">'+D.units.map(function(u){
         var n=u.qs.length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:'');
         return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+'</span></span><span class="mrow-c">'+tr+'</span></a>'}).join('')+'</div></div>');
@@ -164,9 +164,11 @@ document.addEventListener('DOMContentLoaded',function(){
     var at=S.last&&S.last.split('/')[0]===id?+S.last.split('/')[1]:0,lbl=S.done[id]?'Review':(S.last&&S.last.split('/')[0]===id?'Continue':'Start'),ok=okOf(u);
     paint(top('Unit '+(uix(u)+1),'#/')+'<div class="page fade"><div class="page-h hero"><div><h1 class="h1">'+u.title+'</h1><div class="bar">'+
       (u.qs.length?'<a class="btn" href="#/g/'+id+'">Practice'+nb(u.qs.length)+'</a>':'')+'<a class="btn dark" href="#/u/'+id+'/'+(S.done[id]?0:at)+'">'+lbl+'</a></div>'+
-      (ok?'<div class="facts"><span class="fact"><span><b>'+ok+'</b>/'+u.qs.length+' right</span></span></div>':'')+'</div>'+art(subj(u),'xl')+'</div>'+
+      (ok?'<div class="facts"><span class="fact"><span><b>'+ok+'</b>/'+u.qs.length+' right</span></span></div>':'')+
+      '<div class="also">'+((u.oe||[]).length?'<a href="#/r/'+id+'">Recall'+nb(u.oe.length)+'</a>':'')+'<a href="#" id="ureset">Reset</a></div></div>'+art(subj(u),'xl')+'</div>'+
       '<h2 class="h2">Steps</h2><div class="panel">'+u.steps.map(function(s,k){var past=S.done[id]||(S.last&&S.last.split('/')[0]===id&&k<at);
         return '<a class="mrow" href="#/u/'+id+'/'+k+'"><span class="mrow-n">'+(past?ICON.check:(k+1))+'</span><span class="mrow-b"><span class="mrow-t">'+stepTitle(s,k)+'</span></span></a>'}).join('')+'</div></div>');
+    document.getElementById('ureset').onclick=function(e){e.preventDefault();resetUnit(id)};
     tex(app);
   }
 
@@ -234,27 +236,43 @@ document.addEventListener('DOMContentLoaded',function(){
   function oeDue(){var now=Date.now(),seen=D.units.filter(function(u){return S.done[u.id]||(S.last||'').split('/')[0]===u.id}).map(function(u){return u.id});
     return oePool().filter(function(x){var r=S.oe[x.id];return r?r.t<=now:seen.indexOf(x.u.id)>=0})}
   var R=null,GAP=[0,1,3,7,16,35];
-  function recall(){
-    onKey=null;nav.hidden=true;nav.innerHTML='';
-    if(!R){var d=shuffle(oeDue()).sort(function(a,b){return ((S.oe[a.id]||{}).b||0)-((S.oe[b.id]||{}).b||0)}).slice(0,10);R={q:d,i:0,ok:0}}
-    sidebar('r');
-    if(!R.q.length){paint(top('Recall','#/')+'<div class="page fade"><div class="empty">'+ill('bulb')+'<p>Nothing due.</p></div></div>');R=null;return}
-    if(R.i>=R.q.length){paint(top('Recall','#/')+'<div class="page fade"><div class="end-state">'+ill('trophy')+'<div class="q">'+R.ok+' / '+R.q.length+' solid</div><div class="bar end"><a class="btn dark" href="#/">Done</a></div></div></div>');R=null;return}
-    var x=R.q[R.i],rec=S.oe[x.id]||{b:0};
-    paint(top('Recall','#/')+'<div class="page fade"><div class="qhead"><div class="prog"><i style="width:'+(100*R.i/R.q.length)+'%"></i></div><span class="ctr">'+(R.i+1)+'/'+R.q.length+'</span></div><span class="tag">'+x.u.title+'</span><div class="q">'+x.q+'</div><div class="why" id="ra" hidden>'+x.a+'</div><div class="bar end" id="rb"><button class="btn dark" id="rs2">Show answer</button></div></div>');
-    function reveal(){document.getElementById('ra').hidden=false;
-      document.getElementById('rb').innerHTML='<button class="btn" id="rn">Not yet</button><button class="btn dark" id="ry">Got it</button>';
-      document.getElementById('rn').onclick=function(){S.oe[x.id]={b:0,t:Date.now()};save();R.i++;recall()};
-      document.getElementById('ry').onclick=function(){var b=Math.min(rec.b+1,GAP.length-1);S.oe[x.id]={b:b,t:Date.now()+GAP[b]*864e5};save();R.ok++;R.i++;recall()};
-      onKey=function(e){if(e.key==='1')document.getElementById('rn').click();if(e.key==='2'||e.key==='Enter'){e.preventDefault();document.getElementById('ry').click()}};tex(app)}
-    document.getElementById('rs2').onclick=reveal;
-    onKey=function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();reveal()}};
+  /* Recall. mode: '' = due (spaced repetition), 'all' = every prompt in the course, or a unit id = that unit's prompts */
+  function recallSet(mode){if(!mode)return oeDue();var p=oePool();return mode==='all'?p:p.filter(function(x){return x.u.id===mode})}
+  function recallTitle(mode){return !mode?'Recall':mode==='all'?'Recall · all':'Recall · '+(U(mode)||{title:mode}).title}
+  function recall(mode){
+    mode=mode||'';onKey=null;nav.hidden=true;nav.innerHTML='';
+    if(!R||R.mode!==mode){var d=shuffle(recallSet(mode).slice()).sort(function(a,b){return ((S.oe[a.id]||{}).b||0)-((S.oe[b.id]||{}).b||0)});if(!mode)d=d.slice(0,15);R={mode:mode,q:d,i:0,ok:0}}
+    sidebar(mode&&mode!=='all'?'u:'+mode:'r');
+    var tabs='<div class="seg rseg"><a class="'+(!mode?'on':'')+'" href="#/r">Due</a><a class="'+(mode==='all'?'on':'')+'" href="#/r/all">All</a></div>',back=mode&&mode!=='all'?'#/m/'+mode:'#/';
+    if(!R.q.length){paint(top(recallTitle(mode),back,tabs)+'<div class="page fade"><div class="empty">'+ill('bulb')+'<p>Nothing due.</p><div class="bar" style="justify-content:center;margin-top:14px"><a class="btn dark" href="#/r/all">Recall all'+nb(oePool().length)+'</a></div></div></div>');R=null;return}
+    if(R.i>=R.q.length){var md=mode;paint(top(recallTitle(mode),back,tabs)+'<div class="page fade"><div class="end-state">'+ill('trophy')+'<div class="q">'+R.ok+' / '+R.q.length+' solid</div><div class="bar end"><a class="btn" href="'+back+'">Done</a><button class="btn dark" id="rag">Again</button></div></div></div>');
+      document.getElementById('rag').onclick=function(){var again=R.q.map(function(x){return x});R={mode:md,q:shuffle(again),i:0,ok:0};recall(md)};return}
+    var x=R.q[R.i],rec=S.oe[x.id]||{b:0},can=!!(window.studyGrade&&localStorage.getItem('ai-key'));
+    paint(top(recallTitle(mode),back,tabs)+'<div class="page fade"><div class="qhead"><div class="prog"><i style="width:'+(100*R.i/R.q.length)+'%"></i></div><span class="ctr">'+(R.i+1)+'/'+R.q.length+'</span></div><span class="tag">'+x.u.title+'</span><div class="q">'+x.q+'</div>'+
+      (can?'<textarea class="ans" id="rta" rows="3" placeholder="Answer from memory"></textarea>':'')+'<div id="rres"></div><div class="why" id="ra" hidden>'+x.a+'</div>'+
+      '<div class="bar end" id="rb">'+(can?'<button class="btn" id="rs2">Show answer</button><button class="btn dark" id="rck">Check</button>':'<button class="btn dark" id="rs2">Show answer</button>')+'</div></div>');
+    function grade(ok){if(ok){var b=Math.min(rec.b+1,GAP.length-1);S.oe[x.id]={b:b,t:Date.now()+GAP[b]*864e5};R.ok++}else S.oe[x.id]={b:0,t:Date.now()};save();R.i++;recall(mode)}
+    function reveal(suggest){document.getElementById('ra').hidden=false;
+      document.getElementById('rb').innerHTML='<button class="btn'+(suggest===0?' dark':'')+'" id="rn">Not yet</button><button class="btn'+(suggest===0?'':' dark')+'" id="ry">Got it</button>';
+      document.getElementById('rn').onclick=function(){grade(false)};document.getElementById('ry').onclick=function(){grade(true)};
+      onKey=function(e){if(/TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key==='1')grade(false);if(e.key==='2'||e.key==='Enter'){e.preventDefault();grade(suggest!==0)}};tex(app)}
+    function check(){var ta=document.getElementById('rta'),v=ta.value.trim();if(!v){ta.focus();return}var b=document.getElementById('rck');b.disabled=true;b.textContent='Checking';
+      studyGrade({question:x.q,rubric:x.a,answer:v}).then(function(r){var ok=r.verdict==='correct';
+        document.getElementById('rres').innerHTML='<div class="why rv '+r.verdict+'"><b>'+(ok?'Right.':r.verdict==='partial'?'Partly.':'Not quite.')+'</b> '+String(r.feedback||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/`([^`]+)`/g,'<code>$1</code>')+'</div>';tex(document.getElementById('rres'));reveal(ok?1:0)})
+      .catch(function(e){document.getElementById('rres').innerHTML='<div class="why">'+e.message+'</div>';reveal()})}
+    document.getElementById('rs2').onclick=function(){reveal()};
+    if(can){document.getElementById('rck').onclick=check;var ta=document.getElementById('rta');ta.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();check()}};setTimeout(function(){ta.focus({preventScroll:true})},30)}
+    onKey=function(e){if(/TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();reveal()}};
     tex(app);
   }
+  /* reset one unit: its practice results, recall schedule and done mark */
+  function resetUnit(id){var u=U(id);if(!u||!confirm('Reset '+u.title+'? This clears its practice results and recall schedule.'))return;
+    qsOf(u).forEach(function(q){delete S.st[q.id]});(u.oe||[]).forEach(function(_,i){delete S.oe[id+'~'+i]});delete S.done[id];
+    if((S.last||'').split('/')[0]===id)delete S.last;if(G&&G.id===id)G=null;if(R&&R.mode===id)R=null;save();unit(id)}
   function route(){
     document.body.classList.remove('side-open');
     var p=(location.hash||'#/').slice(2).split('/');
-    if(p[0]==='u')learn(p[1],p[2]);else if(p[0]==='m')unit(p[1]);else if(p[0]==='g')grind(p[1]);else if(p[0]==='r')recall();else{R=null;home()}
+    if(p[0]==='u')learn(p[1],p[2]);else if(p[0]==='m')unit(p[1]);else if(p[0]==='g')grind(p[1]);else if(p[0]==='r')recall(p[1]||'');else{R=null;home()}
   }
   window.addEventListener('hashchange',route);route();
 });
