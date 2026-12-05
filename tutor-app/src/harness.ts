@@ -38,7 +38,10 @@ const Tutor = defineExtension({
   hooks: [
     hook(GenerationTask, {
       beforeProviderRequest: (req, api) => {
-        if (!fast.get(api.conversationId) || !/^gpt-/.test(req.model.id) || typeof req.payload !== "object" || req.payload === null) return undefined;
+        if (typeof req.payload !== "object" || req.payload === null) return undefined;
+        // Cursor's SDK rejects an output-token cap, so drop it for cursor-* models.
+        if (/^cursor-/.test(req.model.id)) { const { max_output_tokens: _, ...rest } = req.payload as Record<string, unknown>; return { payload: rest }; }
+        if (!fast.get(api.conversationId) || !/^gpt-/.test(req.model.id)) return undefined;
         return { payload: { ...(req.payload as object), service_tier: "priority" } };
       },
     }),
