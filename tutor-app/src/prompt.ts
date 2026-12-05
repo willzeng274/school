@@ -94,3 +94,24 @@ safety:
 - when there is a concrete risk, briefly warn and continue. a warning is informational, never a blocker
 - stop only when required information is missing or the tooling literally prevents the action; state that concrete blocker plainly
 `.trim();
+
+/* course map, written by the site build (.slop/build-syllabus.mjs) to data/syllabus.json */
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { DATA } from "./config";
+let SYL: { t: number; d: any } = { t: 0, d: {} };
+export const SYLLABUS = (c: Course) => {
+  const f = join(DATA, "syllabus.json");
+  try { const t = statSync(f).mtimeMs; if (t !== SYL.t) SYL = { t, d: JSON.parse(readFileSync(f, "utf8")) }; } catch { return undefined; }
+  const s = SYL.d[c.dir]; if (!s) return undefined;
+  const row = (u: any) => `- ${u.title}${u.sub ? `: ${u.sub}` : ""}${u.files?.length ? ` (${u.files.join("; ")})` : ""}`;
+  return `
+course map. the final is cumulative: it covers everything below. his site shows post-midterm units by default; pre-midterm units sit in a collapsed "Pre-midterm" section (same course, same practice tracking). treat pre-midterm material as fully in scope and connect new topics back to it
+
+post-midterm units:
+${s.post.map(row).join("\n")}
+
+pre-midterm units:
+${s.pre.map(row).join("\n")}${s.midterms?.length ? `\n\npast midterms in his folder: ${s.midterms.join("; ")}` : ""}
+`.trim();
+};

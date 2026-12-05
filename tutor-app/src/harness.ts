@@ -8,7 +8,7 @@ import {
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { COURSES, DATA, course as findCourse, type Course } from "./config";
 import { routerModels, PROVIDER, WORK } from "./models";
-import { ASSISTANT, CONTEXT, CORE, IDENTITY, MATH, MEMORY, SAFETY, SKILLS, TEACHING, TOOLS } from "./prompt";
+import { ASSISTANT, CONTEXT, CORE, IDENTITY, MATH, MEMORY, SAFETY, SKILLS, SYLLABUS, TEACHING, TOOLS } from "./prompt";
 import { appendHistory, convs, facts } from "./store";
 import { TutorTools } from "./tools";
 
@@ -24,6 +24,7 @@ const Tutor = defineExtension({
   name: "tutor",
   sections: [
     section("identity", (i) => { const c = courseOf(i.conversationId); return c ? IDENTITY(c) : undefined; }, { tag: false }),
+    section("syllabus", (i) => { const c = courseOf(i.conversationId); return c ? SYLLABUS(c) : undefined; }, { tag: false }),
     section("core", () => CORE, { tag: false }),
     section("assistant", () => ASSISTANT, { tag: false }),
     section("teaching", () => TEACHING, { tag: false }),
