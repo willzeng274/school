@@ -11,6 +11,7 @@ import { lookup } from "./auth";
 import { COURSES, PORT, course as findCourse } from "./config";
 import { catalog, WORK } from "./models";
 import { conversation, DEFAULT_MODEL, harness, messages, send } from "./harness";
+import { state } from "./store";
 import { warmCourse } from "./tools";
 
 const ORIGIN = /^(https:\/\/([a-z0-9-]+\.)*wzeng\.dev|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/;
@@ -42,6 +43,18 @@ Bun.serve({
     if (path === "/app/models") {
       const list = catalog().filter((m) => who.scope === "all" || !WORK.test(m.id));
       return json(req, { default: DEFAULT_MODEL, models: list.map((m) => ({ ...m, fast: /^gpt-/.test(m.id) })) });
+    }
+    if (path === "/app/state") {
+      if (req.method === "GET") {
+        const items: Record<string, { v: string | null; t: number }> = {};
+        for (const r of state.all(who.owner)) items[r.key] = { v: r.value, t: r.t };
+        return json(req, { items });
+      }
+      if (req.method === "POST") {
+        let b: any; try { b = await req.json(); } catch { return json(req, { error: "bad json" }, 400); }
+        if (!b || typeof b.items !== "object") return json(req, { error: "items required" }, 400);
+        return json(req, { stored: state.put(who.owner, b.items) });
+      }
     }
     const m = /^\/app\/chats\/([^/]+)(\/stop)?$/.exec(path);
     const c = m && findCourse(decodeURIComponent(m[1]!));

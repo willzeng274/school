@@ -86,7 +86,7 @@ function setup(err){ready(false);
   body.innerHTML='<div class="ai-key">'+art('key')+'<div class="ai-kt">Connect</div><input class="inp" id="ai-k" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key" aria-label="API key"><p class="ai-err">'+(err||'')+'</p><button class="btn dark" id="ai-ks">Connect</button></div>';
   var k=$('#ai-k'),b=$('#ai-ks');setTimeout(function(){k.focus({preventScroll:true})},30);
   function go(){var v=k.value.trim();if(!v)return;b.disabled=true;b.innerHTML='<span class="spin"></span>';
-    fetch(API+'/me',{headers:{Authorization:'Bearer '+v}}).then(function(r){if(r.status===401)throw new Error('Key not recognized.');if(!r.ok)throw new Error('Gateway error.');KEY=v;return S.set(K_KEY,v)})
+    fetch(API+'/me',{headers:{Authorization:'Bearer '+v}}).then(function(r){if(r.status===401)throw new Error('Key not recognized.');if(!r.ok)throw new Error('Gateway error.');KEY=v;return S.set(K_KEY,v).then(function(){if(window.studySync)studySync()})})
     .then(start).catch(function(e){setup(/fetch|network|Load failed/i.test(e.message)?'Laptop offline.':e.message)})}
   b.onclick=go;k.onkeydown=function(e){if(e.key==='Enter')go()}}
 
