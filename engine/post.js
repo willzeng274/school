@@ -83,7 +83,15 @@ document.addEventListener('DOMContentLoaded',function(){
   function subj(u){return UART[u.id]||CYC[uix(u)%CYC.length]}
   function qsOf(u){return u.qs.map(function(q,i){var o={};for(var k in q)o[k]=q[k];o.id=u.id+'.'+i;o.unit=u;return o})}
   function allQs(){return [].concat.apply([],D.units.map(qsOf))}
-  function missed(){return allQs().filter(function(q){return S.st[q.id]&&S.st[q.id].l===0})}
+  /* pre-midterm questions (the old drill bank), tracked in the same S.st under ids pre.<n> */
+  var PREQ=null;
+  function preQs(){if(PREQ)return PREQ;var B=window.MCQ_PRE||{mcq:[],topics:{}};PREQ=[];
+    B.mcq.forEach(function(m,i){if(m[0]==='opt')return;PREQ.push({id:'pre.'+i,q:m[1],o:m[2],a:m[3],w:m[4]||'',unit:{title:B.topics[m[0]]||m[0]}})});return PREQ}
+  var SCOPES=['pre','post','both'];
+  function scopeQs(sc){return sc==='pre'?preQs():sc==='both'?allQs().concat(preQs()):allQs()}
+  function curScope(){var v=localStorage.getItem('prac-scope');return SCOPES.indexOf(v)>=0?v:'post'}
+  function unseen(a){return a.filter(function(q){return !S.st[q.id]}).length}
+  function missed(){return allQs().concat(preQs()).filter(function(q){return S.st[q.id]&&S.st[q.id].l===0})}
   function okOf(u){return qsOf(u).filter(function(x){return S.st[x.id]&&S.st[x.id].l===1}).length}
   function clean(t){return t.replace(/<[^>]+>/g,'').trim()}
   function stepTitle(s,i,u){
@@ -111,7 +119,7 @@ document.addEventListener('DOMContentLoaded',function(){
     function si(href,i,t,m,on){return '<a class="si'+(on?' on':'')+'" href="'+href+'"><span class="si-i">'+i+'</span><span class="si-t">'+t+'</span>'+(m?'<span class="si-m">'+m+'</span>':'')+'</a>'}
     var h='<div class="side-top">'+switcher()+'<button class="side-col" id="sc" aria-label="Hide sidebar" title="Hide sidebar">'+ICON.panel+'</button></div><nav class="side-nav">'+
       si('#/',ICON.dash,'Overview','',cur==='home')+
-      si('#/g/all',ICON.list,'Practice','',cur==='g:all')+
+      si('#/g/all/'+curScope(),ICON.list,'Practice','',cur==='g:all')+
       (oePool().length?si('#/r',ICON.redo,'Recall',due||'',cur==='r'):'')+
       (mi?si('#/g/missed',ICON.x,'Missed',mi,cur==='g:missed'):'')+
       '<div class="sh">Units</div>';
@@ -158,7 +166,7 @@ document.addEventListener('DOMContentLoaded',function(){
       '<span class="fact"><span class="fbar"><i style="width:'+Math.round(100*dn/D.units.length)+'%"></i></span><b>'+dn+'</b>/'+D.units.length+' units</span></div></div>'+
       (window.ART?ART.hero(HERO[D.course]||'books'):'')+'</div>'+
       '<a class="next" href="#/u/'+cont+'">'+art(subj(cu),'lg')+'<span class="next-b"><span class="next-t">'+cu.title+'</span></span><span class="btn dark">'+(S.last?'Continue':'Start')+'</span></a>'+
-      '<div class="also"><a href="#/g/all">Practice'+nb(tot)+'</a>'+(due?'<a href="#/r">Recall'+nb(due)+'</a>':(oePool().length?'<a href="#/r/all">Recall all'+nb(oePool().length)+'</a>':''))+(mi?'<a href="#/g/missed">Missed'+nb(mi)+'</a>':'')+'</div>'+
+      '<div class="also"><a href="#/g/all/'+curScope()+'">Practice'+nb(unseen(scopeQs(curScope())))+'</a>'+(due?'<a href="#/r">Recall'+nb(due)+'</a>':(oePool().length?'<a href="#/r/all">Recall all'+nb(oePool().length)+'</a>':''))+(mi?'<a href="#/g/missed">Missed'+nb(mi)+'</a>':'')+'</div>'+
       '<h2 class="h2">Units</h2><div class="panel">'+D.units.map(function(u){
         var n=u.qs.length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:'');
         return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+'</span></span><span class="mrow-c">'+tr+'</span></a>'}).join('')+'</div></div>');
@@ -198,15 +206,21 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 
   var G=null;
-  function grind(id){
-    var pool=id==='all'?allQs():id==='missed'?missed():(U(id)?qsOf(U(id)):[]);
-    if(!pool.length&&!(G&&G.id===id)){location.hash='#/';return}
-    if(!G||G.id!==id||G.i>=G.q.length&&G.fin){
-      var sc=function(q){var s=S.st[q.id];return !s?1:(s.l===0?0:2)};
-      G={id:id,q:shuffle(pool.slice()).sort(function(a,b){return sc(a)-sc(b)}),i:0,ok:0,n:0};
+  function grind(id,scope){
+    if(id==='all'){scope=SCOPES.indexOf(scope)>=0?scope:curScope();localStorage.setItem('prac-scope',scope)}else scope='';
+    var pool=id==='all'?scopeQs(scope):id==='missed'?missed():(U(id)?qsOf(U(id)):[]);
+    if(!pool.length&&!(G&&G.id===id&&G.sc===scope)){location.hash=id==='all'&&scope!=='both'?'#/g/all/both':'#/';return}
+    if(!G||G.id!==id||G.sc!==scope||G.i>=G.q.length&&G.fin){
+      /* unseen first, then ones you missed, then ones you got right */
+      var sc=function(q){var s=S.st[q.id];return !s?0:(s.l===0?1:2)};
+      G={id:id,sc:scope,q:shuffle(pool.slice()).sort(function(a,b){return sc(a)-sc(b)}),i:0,ok:0,n:0};
     }
     show();
   }
+  function scopeSeg(){if(G.id!=='all')return '';
+    return '<div class="seg rseg pseg">'+[['pre','Pre'],['post','Post'],['both','All']].map(function(x){var a=scopeQs(x[0]);
+      return '<a class="'+(G.sc===x[0]?'on':'')+'" href="#/g/all/'+x[0]+'" title="'+(a.length-unseen(a))+' of '+a.length+' done">'+x[1]+'</a>'}).join('')+'</div>'}
+  function doneLine(){if(G.id!=='all')return '';var a=scopeQs(G.sc),u=unseen(a);return '<span class="pdone">'+(u?u+' new · ':'')+(a.length-u)+'/'+a.length+' done</span>'}
   function gTitle(){return G.id==='all'?'Practice':G.id==='missed'?'Missed':U(G.id).title}
   function show(){
     nav.hidden=true;nav.innerHTML='';var q=G.q[G.i];
@@ -214,13 +228,13 @@ document.addEventListener('DOMContentLoaded',function(){
     var back=G.id==='all'||G.id==='missed'?'#/':'#/m/'+G.id;
     if(!q){
       onKey=function(e){if(e.key==='Enter'){e.preventDefault();again()}};G.fin=1;
-      paint(top(gTitle(),back)+'<div class="page fade"><div class="end-state">'+ill('trophy')+'<div class="q">'+G.ok+' / '+G.n+' right</div><div class="bar end"><a class="btn" href="'+back+'">Back</a><button class="btn dark" id="ag">Another round</button></div></div></div>');
+      paint(top(gTitle(),back,scopeSeg())+'<div class="page fade"><div class="end-state">'+ill('trophy')+'<div class="q">'+G.ok+' / '+G.n+' right</div>'+doneLine()+'<div class="bar end"><a class="btn" href="'+back+'">Back</a><button class="btn dark" id="ag">Another round</button></div></div></div>');
       var gid=G.id;function again(){G=null;grind(gid)}document.getElementById('ag').onclick=again;return;
     }
     var order=q.o.map(function(_,i){return i});if(!q.fix)shuffle(order);
     var miss=S.st[q.id]&&S.st[q.id].l===0,mixed=G.id==='all'||G.id==='missed';
-    paint(top(gTitle(),back)+'<div class="page fade"><div class="qhead"><div class="prog"><i style="width:'+(100*G.i/G.q.length)+'%"></i></div>'+(miss?'<span class="qbad">Missed</span>':'')+'<span class="ctr">'+(G.i+1)+'/'+G.q.length+'</span></div>'+
-      (mixed?'<span class="tag">'+q.unit.title+'</span>':'')+'<div class="q">'+q.q+'</div><div id="os">'+
+    paint(top(gTitle(),back,scopeSeg())+'<div class="page fade"><div class="qhead"><div class="prog"><i style="width:'+(100*G.i/G.q.length)+'%"></i></div>'+(miss?'<span class="qbad">Missed</span>':'')+'<span class="ctr">'+(G.i+1)+'/'+G.q.length+'</span></div>'+
+      (mixed?'<div class="qmeta"><span class="tag">'+q.unit.title+'</span>'+(S.st[q.id]?'':'<span class="qnew">New</span>')+doneLine()+'</div>':'')+'<div class="q">'+q.q+'</div><div id="os">'+
       order.map(function(oi,k){return '<button class="opt" data-i="'+oi+'"><span class="k">'+(k+1)+'</span><span class="ot">'+q.o[oi]+'</span></button>'}).join('')+
       '</div><div id="why"></div><div class="bar end"><button class="btn" id="sk">Skip</button><button class="btn dark" id="nx" disabled>Next</button></div></div>');
     var done=false,btns=[].slice.call(app.querySelectorAll('.opt'));
@@ -228,6 +242,7 @@ document.addEventListener('DOMContentLoaded',function(){
       if(done)return;done=true;var ok=oi===q.a;
       btns.forEach(function(b){var i=+b.dataset.i;if(i===q.a)b.classList.add('right');else if(i===oi)b.classList.add('wrong')});
       var s=S.st[q.id]||{r:0,w:0};s.l=ok?1:0;ok?s.r++:s.w++;S.st[q.id]=s;save();
+      var pd=app.querySelector('.qmeta .pdone');if(pd)pd.outerHTML=doneLine();var nw=app.querySelector('.qnew');if(nw)nw.remove();
       G.n++;if(ok)G.ok++;else if(!q.re){var c={};for(var k in q)c[k]=q[k];c.re=1;G.q.push(c)}
       var w=document.getElementById('why');w.innerHTML='<div class="why"><b>'+(ok?'Right.':'Not quite.')+'</b>'+(ok?'':' <span class="ot">'+q.o[q.a]+'</span>')+'<div class="wt">'+q.w+'</div></div>';
       tex(w);var nx=document.getElementById('nx');nx.disabled=false;nx.focus({preventScroll:true});
@@ -282,7 +297,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function route(){
     document.body.classList.remove('side-open');
     var p=(location.hash||'#/').slice(2).split('/');
-    if(p[0]==='u')learn(p[1],p[2]);else if(p[0]==='m')unit(p[1]);else if(p[0]==='g')grind(p[1]);else if(p[0]==='r')recall(p[1]||'');else{R=null;home()}
+    if(p[0]==='u')learn(p[1],p[2]);else if(p[0]==='m')unit(p[1]);else if(p[0]==='g')grind(p[1],p[2]);else if(p[0]==='r')recall(p[1]||'');else{R=null;home()}
   }
   window.addEventListener('hashchange',route);route();
 });
