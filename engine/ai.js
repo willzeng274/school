@@ -59,7 +59,7 @@ var I={chat:ic('<path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5
 var TOOL={search_course_files:'Searching course files',read_course_file:'Reading notes',view_pdf_page:'Looking at a page',list_course_files:'Browsing files',grep_history:'Searching past chats',read_course_chat:'Checking your other course',remember:'Noting that',recall_facts:'Checking memory',load_skill:'Switching to Socratic mode'};
 var el=document.createElement('aside');el.className='ai';el.hidden=true;el.setAttribute('aria-label','Ask');
 el.innerHTML='<div class="ai-top"><span class="ai-tt">Ask · '+COURSE.replace('ECE ','')+'</span><div class="ai-mw" hidden><button class="ai-mb" id="ai-mb" aria-haspopup="true"><span id="ai-ml"></span>'+I.down+'</button><div class="ai-pop" id="ai-pop" hidden></div></div>'+
-  '<button class="ai-ib" id="ai-new" aria-label="Clear chat" title="Clear chat" hidden>'+I.trash+'</button><button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
+  <button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
   '<div class="ai-body" id="ai-body"></div>'+
   '<form class="ai-comp" id="ai-form" hidden><div class="ai-ctx" id="ai-ctx"></div><div class="ai-chip" id="ai-chip" hidden></div><div class="ai-att" id="ai-att" hidden></div><div class="ai-box"><button type="button" class="ai-ib ai-pic" id="ai-pic" aria-label="Attach photo" title="Attach photo">'+I.img+'</button><input type="file" id="ai-file" accept="image/*" hidden><textarea id="ai-in" rows="1" placeholder="Ask about this page"></textarea><button class="ai-send" id="ai-send" aria-label="Send">'+I.send+'</button></div></form>';
 document.body.appendChild(el);
@@ -68,7 +68,7 @@ var KEY='',pref={base:'gpt-6.2-astra',fast:true},models=[],msgs=[],busy=false,ct
 try{msgs=JSON.parse(localStorage.getItem(CK))||[]}catch(e){}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+KEY},opt.headers||{});return fetch(API+path,opt)}
 function chatPath(){return '/chats/'+encodeURIComponent(COURSE)}
-function ready(on){$('.ai-mw').hidden=!on;$('#ai-new').hidden=!on;$('#ai-form').hidden=!on}
+function ready(on){$('.ai-mw').hidden=!on;$('#ai-form').hidden=!on}
 function art(n){return window.ART?ART.svg(n):''}
 
 /* where am I */
@@ -191,7 +191,7 @@ $('#ai-form').onsubmit=function(e){e.preventDefault();if(busy){stop();return}var
 inp.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ai-form').requestSubmit()}};
 inp.oninput=function(){inp.style.height='';inp.style.height=Math.min(inp.scrollHeight,160)+'px'};
 inp.onfocus=ctxLine;document.addEventListener('selectionchange',function(){if(!el.hidden)ctxLine()});
-$('#ai-new').onclick=function(){if(msgs.length&&!confirm('Clear the '+COURSE+' chat? (It stays searchable for the tutor.)'))return;api(chatPath(),{method:'DELETE'}).then(function(){msgs=[];cache();paint();inp.focus()})};
+/* no clearing: each course has one chat that never resets (edit an earlier message to change course) */
 function start(){ready(true);loadLibs().then(function(){paint();refresh()});
   api('/models').then(function(r){return r.json()}).then(function(d){models=d.models||[];if(!cur()&&models[0])pref.base=d.default||models[0].id;label()}).catch(function(){$('#ai-ml').textContent='Offline'});
   ctxLine();setTimeout(function(){inp.focus({preventScroll:true})},30)}
