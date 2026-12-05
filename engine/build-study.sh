@@ -12,9 +12,9 @@ for c in 203 207 208 224 252; do
     sed -i '' -E "s#(href=[\"'])/(\"|')#\1/ece$c/\2#g; s#(href=[\"'])/(review|recall|watch|sheet|practice|patterns|post|copy|learn|drill|memo|impulse|quick5)([\"'?#])#\1/ece$c/\2\3#g; s#([\"'])/(review|recall|watch|sheet|practice)([\"'])#\1/ece$c/\2\3#g" "$f"
   done
   # the one-time migration runs first on every course page
-  for f in "$D"/*.html; do grep -q "/migrate.js" "$f" || sed -i '' 's#<head>#<head>\n<script src="/migrate.js"></script>\n<script src="/sync.js"></script>#' "$f"; done
+  for f in "$D"/*.html; do grep -q "/migrate.js" "$f" || sed -i '' 's#<head>#<head>\n<script src="/migrate.js"></script>\n<script src="/sync.js"></script>\n<script src="/ai-check.js"></script>#' "$f"; done
 done
-cp "$H/post-engine/study/index.html" "$H/post-engine/study/migrate.js" "$H/post-engine/study/sync.js" "$OUT/"
+cp "$H/post-engine/study/index.html" "$H/post-engine/study/migrate.js" "$H/post-engine/study/sync.js" "$H/post-engine/study/ai-check.js" "$OUT/"
 cat > "$OUT/vercel.json" <<'J'
 {"cleanUrls":true,"redirects":[
  {"source":"/(ece203|ece207|ece208|ece224|ece252)","destination":"/$1/","permanent":false},

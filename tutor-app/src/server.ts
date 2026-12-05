@@ -12,6 +12,7 @@ import { COURSES, PORT, course as findCourse } from "./config";
 import { catalog, WORK } from "./models";
 import { conversation, DEFAULT_MODEL, harness, messages, send } from "./harness";
 import { state } from "./store";
+import { grade } from "./grade";
 import { warmCourse } from "./tools";
 
 const ORIGIN = /^(https:\/\/([a-z0-9-]+\.)*wzeng\.dev|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/;
@@ -43,6 +44,11 @@ Bun.serve({
     if (path === "/app/models") {
       const list = catalog().filter((m) => who.scope === "all" || !WORK.test(m.id));
       return json(req, { default: DEFAULT_MODEL, models: list.map((m) => ({ ...m, fast: /^gpt-/.test(m.id) })) });
+    }
+    if (path === "/app/grade" && req.method === "POST") {
+      let b: any; try { b = await req.json(); } catch { return json(req, { error: "bad json" }, 400); }
+      try { const r = await grade(b); console.log(`${new Date().toISOString()} grade ${who.keyId} ${b.course} ${r.model} ${r.verdict} ${r.ms}ms`); return json(req, r); }
+      catch (e) { return json(req, { error: String((e as Error).message).slice(0, 200) }, 502); }
     }
     if (path === "/app/state") {
       if (req.method === "GET") {

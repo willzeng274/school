@@ -55,7 +55,7 @@ var ic=function(d,w){return '<svg viewBox="0 0 16 16" width="'+(w||16)+'" height
 var I={chat:ic('<path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5 1.5 0 0 1 11.5 11H7l-3 2.5V11a1 1 0 0 1-1-1z"/>'),x:ic('<path d="M4 4l8 8M12 4l-8 8"/>'),
   send:ic('<path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/>'),stop:ic('<rect x="5" y="5" width="6" height="6" rx="1" fill="currentColor"/>'),trash:ic('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/>'),
   down:ic('<path d="M4.5 6.5L8 10l3.5-3.5"/>',14),check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),bolt:ic('<path d="M9 2.5L4 9h4l-1 4.5L12 7H8z"/>',14),
-  img:ic('<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><circle cx="6" cy="6.8" r="1.1"/><path d="M13.5 10.5l-3-3-5.5 5"/>'),copy:ic('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>',14)};
+  pen:ic('<path d="M10.5 2.5l3 3L6 13H3v-3z"/>',13),img:ic('<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><circle cx="6" cy="6.8" r="1.1"/><path d="M13.5 10.5l-3-3-5.5 5"/>'),copy:ic('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>',14)};
 var TOOL={search_course_files:'Searching course files',read_course_file:'Reading notes',view_pdf_page:'Looking at a page',list_course_files:'Browsing files',grep_history:'Searching past chats',read_course_chat:'Checking your other course',remember:'Noting that',recall_facts:'Checking memory',load_skill:'Switching to Socratic mode'};
 var el=document.createElement('aside');el.className='ai';el.hidden=true;el.setAttribute('aria-label','Ask');
 el.innerHTML='<div class="ai-top"><span class="ai-tt">Ask · '+COURSE.replace('ECE ','')+'</span><div class="ai-mw" hidden><button class="ai-mb" id="ai-mb" aria-haspopup="true"><span id="ai-ml"></span>'+I.down+'</button><div class="ai-pop" id="ai-pop" hidden></div></div>'+
@@ -104,9 +104,9 @@ document.addEventListener('click',function(e){if(!pop.hidden&&!e.target.closest(
 
 /* chat */
 var SUG=['Explain this page','Quiz me on this','Check my work'];
-function bubble(m){
+function bubble(m,i){
   if(m.role==='note')return '<div class="ai-note">'+esc(m.text)+'</div>';
-  if(m.role==='user')return '<div class="msg u"><div>'+(m.images?'<span class="ai-ph">'+I.img+'Photo</span>':'')+esc(m.text)+'</div></div>';
+  if(m.role==='user')return '<div class="msg u" data-i="'+i+'">'+(m.id?'<button class="ai-edit" aria-label="Edit message" title="Edit">'+I.pen+'</button>':'')+'<div>'+(m.images?'<span class="ai-ph">'+I.img+'Photo</span>':'')+esc(m.text)+'</div></div>';
   return '<div class="msg a'+(m.err?' err':'')+'">'+md(m.text)+'</div>';
 }
 function paint(){
@@ -117,15 +117,17 @@ function paint(){
 function cache(){try{localStorage.setItem(CK,JSON.stringify(msgs.slice(-60)))}catch(e){}}
 function refresh(){return api(chatPath()).then(function(r){if(r.status===401){KEY='';S.set(K_KEY,null);setup('Key no longer works.');throw 0}return r.json()})
   .then(function(d){if(busy)return;msgs=d.messages||[];cache();paint();if(d.busy)body.insertAdjacentHTML('beforeend','<div class="ai-note">Still answering on another device…</div>')}).catch(function(e){if(e!==0&&!msgs.length)body.innerHTML='<div class="ai-empty">'+art('bulb')+'<div class="ai-kt">Laptop offline</div></div>'})}
-function ask(q){
+function ask(q,editOf){
   if(busy||(!q.trim()&&!img))return;busy=true;send.innerHTML=I.stop;send.classList.add('stop');
   var photo=img;img=null;$('#ai-att').hidden=true;$('#ai-att').innerHTML='';
-  var u={role:'user',text:q.trim()||'Check my work',images:photo?1:0},a={role:'assistant',text:''};msgs.push(u,a);paint();
+  var u={role:'user',text:q.trim()||'Check my work',images:photo?1:0},a={role:'assistant',text:''};
+  if(editOf!=null){var at=msgs.findIndex(function(m){return m.id===editOf});if(at>=0)msgs=msgs.slice(0,at)}
+  msgs.push(u,a);paint();
   var node=body.lastChild;node.innerHTML='<div class="ai-work"><div class="think"><i></i><i></i><i></i></div><span class="ai-st"></span></div>';
   var raf=0;function draw(){raf=0;node.innerHTML=md(a.text);body.scrollTop=body.scrollHeight}
   ctrl=new AbortController();
   page().then(function(p){return api(chatPath(),{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({text:u.text,page:p,images:photo?[photo]:[],model:pref.base,fast:!!pref.fast,tag:where()})})})
+    body:JSON.stringify({text:u.text,page:p,images:photo?[photo]:[],model:pref.base,fast:!!pref.fast,tag:where(),editOf:editOf==null?undefined:editOf})})})
   .then(function(r){
     if(r.status===401)throw new Error('key');if(!r.ok)return r.json().then(function(j){throw new Error(j.error||('Error '+r.status))});
     var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
@@ -133,7 +135,7 @@ function ask(q){
       parts.forEach(function(p){if(p.indexOf('data:')!==0)return;var e;try{e=JSON.parse(p.slice(5))}catch(_){return}
         if(e.t==='delta'){a.text+=e.text;if(!raf)raf=requestAnimationFrame(draw)}
         else if(e.t==='tool'&&e.status!=='done'){var st=node.querySelector('.ai-st');if(st)st.textContent=(TOOL[e.name]||e.name)+'…';else{a.status=TOOL[e.name]||e.name}}
-        else if(e.t==='final'){a.text=e.text||a.text;draw()}
+        else if(e.t==='final'){a.text=e.text||a.text;if(e.messages&&e.messages.length){msgs=e.messages;a=msgs[msgs.length-1]}draw()}
         else if(e.t==='error')throw new Error(e.error)});return pump()})})();
   })
   .catch(function(e){if(e.name==='AbortError')return;if(e.message==='key'){msgs.splice(-2);KEY='';S.set(K_KEY,null);setup('Key no longer works.');return}
@@ -150,6 +152,13 @@ $('#ai-pic').onclick=function(){$('#ai-file').click()};$('#ai-file').onchange=fu
 inp.addEventListener('paste',function(e){var it=[].filter.call(e.clipboardData&&e.clipboardData.items||[],function(i){return /^image\//.test(i.type)})[0];if(it){e.preventDefault();attach(it.getAsFile())}});
 el.addEventListener('dragover',function(e){e.preventDefault()});el.addEventListener('drop',function(e){e.preventDefault();attach(e.dataTransfer.files[0])});
 
+/* edit an earlier message: the tutor continues from just before it */
+body.addEventListener('click',function(e){var b=e.target.closest('.ai-edit');if(!b||busy)return;var row=b.closest('.msg.u'),m=msgs[+row.dataset.i];if(!m||!m.id)return;
+  row.classList.add('editing');row.innerHTML='<textarea class="ai-et" rows="2"></textarea><div class="ai-eb"><button class="btn sm" data-x="c">Cancel</button><button class="btn sm dark" data-x="s">Save</button></div>';
+  var ta=row.querySelector('textarea');ta.value=m.text;ta.style.height=Math.min(ta.scrollHeight+4,220)+'px';ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+  function save(){var v=ta.value.trim();if(!v||v===m.text){paint();return}ask(v,m.id)}
+  row.querySelector('[data-x=c]').onclick=paint;row.querySelector('[data-x=s]').onclick=save;
+  ta.onkeydown=function(k){if(k.key==='Enter'&&!k.shiftKey&&!k.isComposing){k.preventDefault();save()}if(k.key==='Escape'){k.stopPropagation();paint()}}});
 /* copy LaTeX of a display equation, copy code */
 body.addEventListener('click',function(e){var m=e.target.closest('.ai-math');if(m&&navigator.clipboard){navigator.clipboard.writeText(m.dataset.tex);m.classList.add('copied');setTimeout(function(){m.classList.remove('copied')},900)}});
 
