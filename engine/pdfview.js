@@ -10,7 +10,8 @@ function render(el){
   lib().then(function(L){return docs[src]||(docs[src]=L.getDocument(src).promise)}).then(function(doc){
     el.innerHTML='';
     el._doc=doc;var w=el.clientWidth||700;el._w=w,dpr=Math.min(window.devicePixelRatio||1,2.5),chain=Promise.resolve();
-    for(var i=1;i<=doc.numPages;i++)(function(i){
+    var p0=Math.max(1,+el.dataset.from||1),p1=Math.min(doc.numPages,+el.dataset.to||doc.numPages);
+    for(var i=p0;i<=p1;i++)(function(i){
       var box=document.createElement('div');box.className='pdfpage';box.dataset.p=i;var c=document.createElement('canvas');box.appendChild(c);el.appendChild(box);
       chain=chain.then(function(){return doc.getPage(i)}).then(function(p){
         var v=p.getViewport({scale:1}),cr=el.dataset.crop==='0',fx=cr?0:0.085,fy=cr?0:0.05,W=w/(1-2*fx),k=W/v.width,dd=Math.min(dpr,Math.sqrt(14e6/(W*v.height*k))),vp=p.getViewport({scale:k*dd});

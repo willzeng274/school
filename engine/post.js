@@ -78,10 +78,13 @@ document.addEventListener('DOMContentLoaded',function(){
   var scrim=document.createElement('div');scrim.className='scrim';document.body.insertBefore(scrim,app);
   scrim.onclick=function(){document.body.classList.remove('side-open')};
   document.title=D.course;
-  function U(id){return D.units.filter(function(u){return u.id===id})[0]}
-  function uix(u){return D.units.indexOf(u)}
+  var PRE=D.pre||[];
+  function U(id){return D.units.concat(PRE).filter(function(u){return u.id===id})[0]}
+  function uix(u){var i=D.units.indexOf(u);return i>=0?i:PRE.indexOf(u)}
+  function isPre(u){return PRE.indexOf(u)>=0}
+  function preOpen(){return localStorage.getItem('pre-open')==='1'}
   function subj(u){return UART[u.id]||CYC[uix(u)%CYC.length]}
-  function qsOf(u){return u.qs.map(function(q,i){var o={};for(var k in q)o[k]=q[k];o.id=u.id+'.'+i;o.unit=u;return o})}
+  function qsOf(u){return u.qs.map(function(q,i){var o={};for(var k in q)o[k]=q[k];o.id=q.id||u.id+'.'+i;o.unit=u;return o})}
   function allQs(){return [].concat.apply([],D.units.map(qsOf))}
   /* pre-midterm questions (the old drill bank), tracked in the same S.st under ids pre.<n> */
   var PREQ=null;
@@ -123,13 +126,18 @@ document.addEventListener('DOMContentLoaded',function(){
       (oePool().length?si('#/r',ICON.redo,'Recall',due||'',cur==='r'):'')+
       (mi?si('#/g/missed',ICON.x,'Missed',mi,cur==='g:missed'):'')+
       '<div class="sh">Units</div>';
-    D.units.forEach(function(u,i){
+    function urow(u,i){
       var on=cur==='u:'+u.id;
       h+='<a class="si'+(on?' on':'')+'" href="#/m/'+u.id+'"><span class="si-i si-n">'+(i+1)+'</span><span class="si-t">'+u.title+'</span>'+(S.done[u.id]?'<span class="si-m">✓</span>':'')+'</a>';
       if(on)h+='<div class="si-sub">'+u.steps.map(function(s,k){return '<a class="si'+(curStep===k?' on':'')+'" href="#/u/'+u.id+'/'+k+'"><span class="si-t">'+stepTitle(s,k)+'</span></a>'}).join('')+'<a class="si'+(curStep==='g'?' on':'')+'" href="#/g/'+u.id+'"><span class="si-t">Practice</span></a></div>';
-    });
+    }
+    D.units.forEach(urow);
+    if(PRE.length){var po=preOpen()||PRE.some(function(u){return cur==='u:'+u.id});
+      h+='<button class="sh sh-t'+(po?' open':'')+'" id="pre-t" aria-expanded="'+po+'">Pre-midterm'+CARET+'</button>';
+      if(po)PRE.forEach(urow)}
     h+='</nav><div class="side-foot">'+si('/review',ICON.doc,'Pre-midterm review','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
     side.innerHTML=h;tex(side);var on=side.querySelector('.si-sub .si.on')||side.querySelector('.si.on');if(on&&on.scrollIntoViewIfNeeded)on.scrollIntoViewIfNeeded(false);
+    var pt=document.getElementById('pre-t');if(pt)pt.onclick=function(){localStorage.setItem('pre-open',preOpen()?'':'1');pt.classList.toggle('open');sidebar(cur,curStep)};
     wireSwitcher();var sc=document.getElementById('sc');if(sc)sc.onclick=function(){if(wide())setCollapsed(true);else document.body.classList.remove('side-open')};
     document.getElementById('rs').onclick=function(e){e.preventDefault();if(confirm('Reset all '+D.course+' progress?')){localStorage.removeItem(K);load();G=null;R=null;location.hash='#/';route()}};
   }
@@ -137,6 +145,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
   /* course switcher: the course name at the top left opens every course; each keeps its own progress and Ask thread */
   var ALL=[['ECE 252','Systems Programming','2026-12-13'],['ECE 208','Logic and Computation','2026-12-15'],['ECE 203','Probability','2026-12-17'],['ECE 207','Signals and Systems','2026-12-19'],['ECE 224','Embedded Systems','2026-12-22']];
+  var CARET='<svg class="caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>';
   var CHEV='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5L8 3.5l3 3M5 9.5l3 3 3-3"/></svg>';
   function courseHref(c){var slug=c.replace(' ','').toLowerCase();return /wzeng\.dev$/.test(location.hostname)?'/'+slug+'/':'../../'+c.replace(' ','')+'/site/'}
   function switcher(){
@@ -167,17 +176,19 @@ document.addEventListener('DOMContentLoaded',function(){
       (window.ART?ART.hero(HERO[D.course]||'books'):'')+'</div>'+
       '<a class="next" href="#/u/'+cont+'">'+art(subj(cu),'lg')+'<span class="next-b"><span class="next-t">'+cu.title+'</span></span><span class="btn dark">'+(S.last?'Continue':'Start')+'</span></a>'+
       '<div class="also"><a href="#/g/all/'+curScope()+'">Practice'+nb(unseen(scopeQs(curScope())))+'</a>'+(due?'<a href="#/r">Recall'+nb(due)+'</a>':(oePool().length?'<a href="#/r/all">Recall all'+nb(oePool().length)+'</a>':''))+(mi?'<a href="#/g/missed">Missed'+nb(mi)+'</a>':'')+'</div>'+
-      '<h2 class="h2">Units</h2><div class="panel">'+D.units.map(function(u){
-        var n=u.qs.length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:'');
-        return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+'</span></span><span class="mrow-c">'+tr+'</span></a>'}).join('')+'</div></div>');
+      '<h2 class="h2">Units</h2><div class="panel">'+D.units.map(mrow).join('')+'</div>'+
+      (PRE.length?'<button class="h2 h2-t'+(preOpen()?' open':'')+'" id="pre-h">Pre-midterm'+CARET+'<span class="h2-m">'+PRE.length+' units</span></button>'+(preOpen()?'<div class="panel">'+PRE.map(mrow).join('')+'</div>':''):'')+'</div>');
+    var ph=document.getElementById('pre-h');if(ph)ph.onclick=function(){localStorage.setItem('pre-open',preOpen()?'':'1');home()};
     tex(app);
   }
 
+  function mrow(u){var n=u.qs.length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:'');
+    return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+'</span>'+(u.sub&&isPre(u)?'<span class="mrow-s">'+u.sub+'</span>':'')+'</span><span class="mrow-c">'+tr+'</span></a>'}
   function unit(id){
     var u=U(id);if(!u){location.hash='#/';return}
     onKey=null;nav.hidden=true;nav.innerHTML='';sidebar('u:'+id);
     var at=S.last&&S.last.split('/')[0]===id?+S.last.split('/')[1]:0,lbl=S.done[id]?'Review':(S.last&&S.last.split('/')[0]===id?'Continue':'Start'),ok=okOf(u);
-    paint(top('Unit '+(uix(u)+1),'#/')+'<div class="page fade"><div class="page-h hero"><div><h1 class="h1">'+u.title+'</h1><div class="bar">'+
+    paint(top((isPre(u)?'Pre-midterm · ':'Unit ')+(uix(u)+1),'#/')+'<div class="page fade"><div class="page-h hero"><div><h1 class="h1">'+u.title+'</h1><div class="bar">'+
       (u.qs.length?'<a class="btn" href="#/g/'+id+'">Practice'+nb(u.qs.length)+'</a>':'')+'<a class="btn dark" href="#/u/'+id+'/'+(S.done[id]?0:at)+'">'+lbl+'</a></div>'+
       (ok?'<div class="facts"><span class="fact"><span><b>'+ok+'</b>/'+u.qs.length+' right</span></span></div>':'')+
       '<div class="also">'+((u.oe||[]).length?'<a href="#/r/'+id+'">Recall'+nb(u.oe.length)+'</a>':'')+'<a href="#" id="ureset">Reset</a></div></div>'+art(subj(u),'xl')+'</div>'+
@@ -254,12 +265,13 @@ document.addEventListener('DOMContentLoaded',function(){
     tex(app);
   }
 
-  function oePool(){var a=[];D.units.forEach(function(u){(u.oe||[]).forEach(function(x,i){a.push({id:u.id+'~'+i,u:u,q:x[0],a:x[1]})})});return a}
-  function oeDue(){var now=Date.now(),seen=D.units.filter(function(u){return S.done[u.id]||(S.last||'').split('/')[0]===u.id}).map(function(u){return u.id});
+  function oeUnits(){return D.units.concat(PRE.filter(function(u){return S.done[u.id]||(S.last||'').split('/')[0]===u.id||S.oeSeen&&S.oeSeen[u.id]}))}
+  function oePool(){var a=[];oeUnits().forEach(function(u){(u.oe||[]).forEach(function(x,i){a.push({id:u.id+'~'+i,u:u,q:x[0],a:x[1]})})});return a}
+  function oeDue(){var now=Date.now(),seen=oeUnits().filter(function(u){return S.done[u.id]||(S.last||'').split('/')[0]===u.id}).map(function(u){return u.id});
     return oePool().filter(function(x){var r=S.oe[x.id];return r?r.t<=now:seen.indexOf(x.u.id)>=0})}
   var R=null,GAP=[0,1,3,7,16,35];
   /* Recall. mode: '' = due (spaced repetition), 'all' = every prompt in the course, or a unit id = that unit's prompts */
-  function recallSet(mode){if(!mode)return oeDue();var p=oePool();return mode==='all'?p:p.filter(function(x){return x.u.id===mode})}
+  function recallSet(mode){if(!mode)return oeDue();if(mode==='all')return oePool();var u=U(mode);return u?(u.oe||[]).map(function(x,i){return {id:u.id+'~'+i,u:u,q:x[0],a:x[1]}}):[]}
   function recallTitle(mode){return !mode?'Recall':mode==='all'?'Recall · all':'Recall · '+(U(mode)||{title:mode}).title}
   function recall(mode){
     mode=mode||'';onKey=null;nav.hidden=true;nav.innerHTML='';

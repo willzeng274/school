@@ -27,6 +27,21 @@ POST.units.forEach(function(u){
 /* extra generated MCQs: appended so existing question ids stay stable */
 if(window.MCQ_EXTRA)POST.units.forEach(function(u){var e=MCQ_EXTRA[u.id];if(e&&e.length)u.qs=(u.qs||[]).concat(e)});
 if(window.RECALL_EXTRA)POST.units.forEach(function(u){var e=RECALL_EXTRA[u.id];if(e&&e.length)u.oe=(u.oe||[]).concat(e)});
+/* pre-midterm units: hidden under a collapsed "Pre-midterm" section; practice shares ids with the Pre scope (pre.<n>) */
+if(window.PRE_UNITS){
+  var CD=POST.course.replace(' ',''),base='http://127.0.0.1:8763/'+CD+'/',enc=function(f){return base+f.split('/').map(encodeURIComponent).join('/')};
+  var pdfTabs=function(list){return '<div class="rsw"><div class="rtabs">'+list.map(function(p,i){return '<button class="rtab'+(i?'':' on')+'" data-k="'+i+'">'+p[0]+'</button>'}).join('')+'</div>'+
+    list.map(function(p,i){return '<div class="rpane" data-k="'+i+'"'+(i?' hidden':'')+'><div class="pdfv" data-crop="0" data-src="'+enc(p[1])+'"'+(p[2]?' data-from="'+p[2]+'" data-to="'+p[3]+'"':'')+'></div></div>'}).join('')+'</div>'};
+  var B=window.MCQ_PRE||{mcq:[]};
+  POST.pre=PRE_UNITS.map(function(x){
+    var qs=[];B.mcq.forEach(function(m,i){if(m[0]===x.topic)qs.push({id:'pre.'+i,q:m[1],o:m[2],a:m[3],w:m[4]||''})});
+    var read='<h3>Lecture</h3>'+(x.pdfs[0]&&x.pdfs[0][2]?'<p class="sub">Slides p.'+x.pdfs[0][2]+'–'+x.pdfs[0][3]+'</p>':'')+pdfTabs(x.pdfs)+
+      (x.tools&&x.tools.length?'<div class="tools">'+x.tools.map(function(t){return '<a class="btn" href="'+t[1]+'">'+t[0]+'</a>'}).join('')+'</div>':'');
+    return {id:x.id,title:x.title,sub:x.sub,steps:(x.steps||[]).concat([read]),qs:qs,oe:x.oe||[]};
+  });
+  if(window.PRE_MIDTERMS&&PRE_MIDTERMS.length)POST.pre.push({id:'p-mid',title:'Past midterms',sub:PRE_MIDTERMS.length+' papers with solutions',qs:[],oe:[],
+    steps:PRE_MIDTERMS.map(function(m){return '<h3>'+m[0]+'</h3>'+pdfTabs([['Questions',m[1]]].concat(m[2]&&m[2]!==m[1]?[['Solutions',m[2]]]:[]))})});
+}
 if(P.scope)POST.scope=P.scope;
 if(POST.scope.indexOf('/review')<0)POST.scope+=' · <a href="/review">Pre-midterm review</a>';
 })();
