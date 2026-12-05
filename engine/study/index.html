@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Study</title>
+<link rel="stylesheet" href="/ece203/post.css">
+<script src="/migrate.js"></script>
+<script>try{var l=localStorage.getItem("study-last");if(l&&!location.search)location.replace("/"+l+"/")}catch(e){}</script>
+<script src="/ece203/illus.js"></script>
+</head>
+<body class="index">
+<main id="app"><div class="page fade"><div class="page-h"><h1 class="h1">Study</h1></div><div class="panel" id="list"></div><p class="foot" id="foot"></p></div></main>
+<script>
+var C=[['252','Systems Programming and Concurrency','2026-12-13T19:30','cores'],['208','Logic and Computation','2026-12-15T16:00','tree'],['203','Probability','2026-12-17T09:00','bars'],['207','Signals and Systems','2026-12-19T09:00','gears'],['224','Embedded Microprocessor Systems','2026-12-22T09:00','chip']];
+var today=new Date();today.setHours(0,0,0,0);
+document.getElementById('list').innerHTML=C.map(function(c){var d=new Date(c[2]),day=new Date(c[2]);day.setHours(0,0,0,0);var n=Math.round((day-today)/864e5);
+  var when=d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  return '<a class="mrow" href="/ece'+c[0]+'/">'+(window.ART?ART.tile(c[3],'lg'):'')+'<span class="mrow-b"><span class="mrow-t">ECE '+c[0]+'</span><span class="mrow-s">'+c[1]+'</span></span><span class="mrow-c">'+when+(n>=0?' · <b>'+n+'</b> days':'')+'</span></a>'}).join('');
+document.getElementById('foot').textContent='Finals';
+</script>
+</body>
+</html>

@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function sidebar(cur,curStep){
     var due=oePool().length?oeDue().length:0,mi=missed().length;
     function si(href,i,t,m,on){return '<a class="si'+(on?' on':'')+'" href="'+href+'"><span class="si-i">'+i+'</span><span class="si-t">'+t+'</span>'+(m?'<span class="si-m">'+m+'</span>':'')+'</a>'}
-    var h='<div class="side-top"><a class="brand" href="#/">'+D.course+'</a></div><nav class="side-nav">'+
+    var h='<div class="side-top">'+switcher()+'</div><nav class="side-nav">'+
       si('#/',ICON.dash,'Overview','',cur==='home')+
       si('#/g/all',ICON.list,'Practice','',cur==='g:all')+
       (oePool().length?si('#/r',ICON.redo,'Recall',due||'',cur==='r'):'')+
@@ -115,7 +115,27 @@ document.addEventListener('DOMContentLoaded',function(){
     });
     h+='</nav><div class="side-foot">'+si('/review',ICON.doc,'Pre-midterm review','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
     side.innerHTML=h;tex(side);var on=side.querySelector('.si-sub .si.on')||side.querySelector('.si.on');if(on&&on.scrollIntoViewIfNeeded)on.scrollIntoViewIfNeeded(false);
+    wireSwitcher();
     document.getElementById('rs').onclick=function(e){e.preventDefault();if(confirm('Reset all '+D.course+' progress?')){localStorage.removeItem(K);load();G=null;R=null;location.hash='#/';route()}};
+  }
+
+
+  /* course switcher: the course name at the top left opens every course; each keeps its own progress and Ask thread */
+  var ALL=[['ECE 252','Systems Programming','2026-12-13'],['ECE 208','Logic and Computation','2026-12-15'],['ECE 203','Probability','2026-12-17'],['ECE 207','Signals and Systems','2026-12-19'],['ECE 224','Embedded Systems','2026-12-22']];
+  var CHEV='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5L8 3.5l3 3M5 9.5l3 3 3-3"/></svg>';
+  function courseHref(c){var slug=c.replace(' ','').toLowerCase();return /wzeng\.dev$/.test(location.hostname)?'/'+slug+'/':'../../'+c.replace(' ','')+'/site/'}
+  function switcher(){
+    var t0=new Date();t0.setHours(0,0,0,0);
+    return '<div class="csw"><button class="brand csw-b" id="csw" aria-haspopup="true" aria-expanded="false"><span>'+D.course+'</span>'+CHEV+'</button><div class="csw-pop" id="csw-pop" hidden>'+
+      ALL.map(function(c){var n=Math.round((new Date(c[2]+'T00:00:00')-t0)/864e5),on=c[0]===D.course;
+        return '<a class="csw-i'+(on?' on':'')+'" href="'+courseHref(c[0])+'"><span class="csw-t"><b>'+c[0]+'</b><small>'+c[1]+'</small></span><span class="csw-m">'+(n>=0?n+'d':'done')+'</span>'+(on?ICON.check:'')+'</a>'}).join('')+'</div></div>';
+  }
+  function wireSwitcher(){
+    var b=document.getElementById('csw'),pop=document.getElementById('csw-pop');if(!b)return;
+    b.onclick=function(e){e.stopPropagation();pop.hidden=!pop.hidden;b.setAttribute('aria-expanded',!pop.hidden)};
+    if(!wireSwitcher.done){wireSwitcher.done=1;document.addEventListener('click',function(e){var p=document.getElementById('csw-pop');if(p&&!p.hidden&&!e.target.closest('.csw')){p.hidden=true;document.getElementById('csw').setAttribute('aria-expanded',false)}});
+      document.addEventListener('keydown',function(e){var p=document.getElementById('csw-pop');if(e.key==='Escape'&&p&&!p.hidden){p.hidden=true}})}
+    try{localStorage.setItem('study-last',D.course.replace(' ','').toLowerCase())}catch(x){}
   }
 
   function contHref(){var nxt=D.units.filter(function(u){return !S.done[u.id]})[0]||D.units[0];
