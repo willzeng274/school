@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var r=h?clean(h[1]):t?clean(t[1]):w?clean(w[1]):b?clean(b[1]):'Step '+(i+1);
     if(u&&h&&t&&i>0&&u.steps.slice(0,i).some(function(x,j){return stepTitle(x,j)===r}))r=clean(t[1]);
     return r}
-  function tex(el){if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}
+  function tex(el){if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}],throwOnError:false})}
   function top(t,back,right){return '<div class="top"><button class="menu" id="mn" aria-label="Menu">'+ICON.menu+'</button>'+(back?'<a class="bk" href="'+back+'" aria-label="Back">‹</a>':'')+'<div class="tt">'+t+'</div>'+(right||'')+'</div>'}
   function paint(html,cls){app.innerHTML=html.replace('<!--page-->','');var m=document.getElementById('mn');if(m)m.onclick=function(){document.body.classList.toggle('side-open')}}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -250,7 +250,8 @@ document.addEventListener('DOMContentLoaded',function(){
     var x=R.q[R.i],rec=S.oe[x.id]||{b:0},can=!!(window.studyGrade&&localStorage.getItem('ai-key'));
     paint(top(recallTitle(mode),back,tabs)+'<div class="page fade"><div class="qhead"><div class="prog"><i style="width:'+(100*R.i/R.q.length)+'%"></i></div><span class="ctr">'+(R.i+1)+'/'+R.q.length+'</span></div><span class="tag">'+x.u.title+'</span><div class="q">'+x.q+'</div>'+
       (can?'<textarea class="ans" id="rta" rows="3" placeholder="Answer from memory"></textarea>':'')+'<div id="rres"></div><div class="why" id="ra" hidden>'+x.a+'</div>'+
-      '<div class="bar end" id="rb">'+(can?'<button class="btn" id="rs2">Show answer</button><button class="btn dark" id="rck">Check</button>':'<button class="btn dark" id="rs2">Show answer</button>')+'</div></div>');
+      '<div class="bar end" id="rb">'+(can?'<button class="btn" id="rs2">Show answer</button><button class="btn dark" id="rck">Check</button>':'<button class="btn dark" id="rs2">Show answer</button>')+'</div>'+
+      '<div class="also rask"><a href="#" id="rask">Ask about this</a></div></div>');
     function grade(ok){if(ok){var b=Math.min(rec.b+1,GAP.length-1);S.oe[x.id]={b:b,t:Date.now()+GAP[b]*864e5};R.ok++}else S.oe[x.id]={b:0,t:Date.now()};save();R.i++;recall(mode)}
     function reveal(suggest){document.getElementById('ra').hidden=false;
       document.getElementById('rb').innerHTML='<button class="btn'+(suggest===0?' dark':'')+'" id="rn">Not yet</button><button class="btn'+(suggest===0?'':' dark')+'" id="ry">Got it</button>';
@@ -261,6 +262,8 @@ document.addEventListener('DOMContentLoaded',function(){
         document.getElementById('rres').innerHTML='<div class="why rv '+r.verdict+'"><b>'+(ok?'Right.':r.verdict==='partial'?'Partly.':'Not quite.')+'</b> '+String(r.feedback||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/`([^`]+)`/g,'<code>$1</code>')+'</div>';tex(document.getElementById('rres'));reveal(ok?1:0)})
       .catch(function(e){document.getElementById('rres').innerHTML='<div class="why">'+e.message+'</div>';reveal()})}
     document.getElementById('rs2').onclick=function(){reveal()};
+    document.getElementById('rask').onclick=function(e){e.preventDefault();if(!window.aiAsk)return;var shown=!document.getElementById('ra').hidden,ta=document.getElementById('rta');
+      aiAsk('Recall question: '+x.q+(ta&&ta.value.trim()?'\nMy answer: '+ta.value.trim():'')+(shown?'\nModel answer: '+x.a:''))};
     if(can){document.getElementById('rck').onclick=check;var ta=document.getElementById('rta');ta.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();check()}};setTimeout(function(){ta.focus({preventScroll:true})},30)}
     onKey=function(e){if(/TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();reveal()}};
     tex(app);
