@@ -619,3 +619,13 @@ main#app .yt svg,main#app .pdfv svg{filter:none}
 .csw-t small{font:400 12px/1.35 var(--sans);color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .csw-m{font:400 12px var(--sans);color:var(--muted-fg);font-variant-numeric:tabular-nums}
 .csw-i svg{color:var(--foreground);flex:none}
+/* ---- Ask: edit a sent message ---- */
+.ai-body .msg.u{position:relative;align-items:center;gap:6px}
+.ai-edit{display:grid;place-items:center;width:26px;height:26px;flex:none;border:0;border-radius:var(--r-nav);background:none;color:var(--muted-fg);cursor:pointer;opacity:0;transition:opacity .12s}
+.ai-body .msg.u:hover .ai-edit,.ai-edit:focus-visible{opacity:1}
+.ai-edit:hover{background:var(--accent);color:var(--foreground)}
+@media (hover:none){.ai-edit{opacity:.7}}
+.ai-body .msg.u.editing{display:block}
+.ai-et{width:100%;border:1px solid rgb(252 252 252/.45);border-radius:14px;background:var(--background);padding:9px 12px;font:14px/1.5 var(--sans);resize:none;outline:none}
+.ai-eb{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.ai-body .msg.u.editing>div{background:none;padding:0;max-width:none;border-radius:0}

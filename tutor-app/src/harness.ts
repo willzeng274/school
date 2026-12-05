@@ -126,11 +126,26 @@ export async function messages(conv: Conversation, limit = 200): Promise<UiMessa
 }
 
 /* ---------- one exchange, streamed ---------- */
-export type SendInput = { text: string; page?: Page; images?: string[]; model?: string; fast?: boolean; effort?: string; tag?: string };
+export type SendInput = { text: string; page?: Page; images?: string[]; model?: string; fast?: boolean; effort?: string; tag?: string; editOf?: number };
+
+/** Edit an earlier message: continue from a fork made just before it, so everything after it is forgotten.
+    The old branch stays in storage and in grep_history. */
+export async function forkBefore(owner: string, c: Course, entryId: number): Promise<Conversation> {
+  const conv = await conversation(owner, c);
+  const page = await conv.entries({ order: "descending", maxEntryId: (entryId - 1) as never }, 1, undefined, ctx);
+  const target = await conv.entries({ order: "descending", maxEntryId: entryId as never, minEntryId: entryId as never }, 1, undefined, ctx);
+  if (!target.items[0] || target.items[0].kind !== "tutor.user") throw new Error("that message can't be edited");
+  const prev = page.items[0];
+  const fork = prev
+    ? await conv.fork(prev.id, { ownership: { kind: "ownerless" } }, ctx)
+    : await harness.createConversation({ ownership: { kind: "ownerless" }, agent: { model: { provider: PROVIDER, modelId: DEFAULT_MODEL }, thinkingLevel: "medium" } }, ctx);
+  convs.put(owner, c.id, fork.id);
+  return fork;
+}
 export type Ev = { t: "delta"; text: string } | { t: "tool"; name: string; status: string } | { t: "final"; text: string; model: string } | { t: "error"; error: string };
 
 export async function* send(owner: string, scope: "personal" | "all", c: Course, input: SendInput): AsyncGenerator<Ev> {
-  const conv = await conversation(owner, c);
+  const conv = typeof input.editOf === "number" ? await forkBefore(owner, c, input.editOf) : await conversation(owner, c);
   let modelId = input.model ?? DEFAULT_MODEL;
   if (scope !== "all" && WORK.test(modelId)) modelId = DEFAULT_MODEL;
   const agent = await conv.agent(ctx);
@@ -178,7 +193,7 @@ export async function* send(owner: string, scope: "personal" | "all", c: Course,
     const all = await messages(conv, 40), last = all.at(-1);
     const finalText = last?.role === "assistant" ? last.text : "";
     appendHistory(owner, c.dir, { role: "assistant", text: finalText });
-    yield { t: "final", text: finalText, model: modelId };
+    yield { t: "final", text: finalText, model: modelId, messages: all } as Ev;
   } else {
     yield { t: "error", error: String((s as any).detail ?? (s as any).reason ?? "no answer") };
   }
