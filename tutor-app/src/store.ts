@@ -9,6 +9,7 @@ const db = new Database(join(DATA, "app.db"), { create: true });
 db.exec("PRAGMA journal_mode = WAL;");
 db.exec(`
 CREATE TABLE IF NOT EXISTS convs (owner TEXT, course TEXT, conv TEXT, page_hash TEXT, PRIMARY KEY(owner, course));
+CREATE TABLE IF NOT EXISTS state (owner TEXT, key TEXT, value TEXT, t INTEGER, PRIMARY KEY(owner, key));
 CREATE TABLE IF NOT EXISTS facts (owner TEXT, key TEXT, value TEXT, updated_at INTEGER, PRIMARY KEY(owner, key));
 `);
 
@@ -35,3 +36,21 @@ export function appendHistory(owner: string, courseDir: string, row: { role: str
   const month = new Date().toISOString().slice(0, 7);
   appendFileSync(join(dir, `${month}.jsonl`), JSON.stringify({ t: new Date().toISOString(), ...row }) + "\n");
 }
+
+/* Browser progress synced between devices: per key, the newest write wins. value NULL = deleted. */
+export const state = {
+  all: (owner: string) => db.query<{ key: string; value: string | null; t: number }, [string]>("SELECT key, value, t FROM state WHERE owner=?").all(owner),
+  put: (owner: string, items: Record<string, { v: string | null; t: number }>) => {
+    const get = db.query<{ t: number }, [string, string]>("SELECT t FROM state WHERE owner=? AND key=?");
+    const up = db.query("INSERT OR REPLACE INTO state(owner,key,value,t) VALUES (?,?,?,?)");
+    let n = 0;
+    db.transaction(() => {
+      for (const [k, it] of Object.entries(items)) {
+        if (typeof it?.t !== "number" || (it.v !== null && typeof it.v !== "string")) continue;
+        const cur = get.get(owner, k);
+        if (!cur || it.t > cur.t) { up.run(owner, k, it.v, it.t); n++; }
+      }
+    })();
+    return n;
+  },
+};
