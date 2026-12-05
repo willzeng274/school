@@ -54,7 +54,8 @@ var ICON={
   doc:ic('<path d="M4.5 2.5h5l2 2v9h-7z"/><path d="M6.5 7h3M6.5 9.5h3"/>'),
   trash:ic('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/>'),
   check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),
-  menu:ic('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>')
+  menu:ic('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>'),
+  panel:ic('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6.5 3v10"/>')
 };
 var EXAM={'ECE 203':'2026-12-17','ECE 207':'2026-12-19','ECE 208':'2026-12-15','ECE 224':'2026-12-22','ECE 252':'2026-12-13'};
 var HERO={'ECE 203':'bars','ECE 207':'gears','ECE 208':'tree','ECE 224':'chip','ECE 252':'cores'};
@@ -91,8 +92,14 @@ document.addEventListener('DOMContentLoaded',function(){
     if(u&&h&&t&&i>0&&u.steps.slice(0,i).some(function(x,j){return stepTitle(x,j)===r}))r=clean(t[1]);
     return r}
   function tex(el){if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false},{left:'$',right:'$',display:false}],throwOnError:false})}
-  function top(t,back,right){return '<div class="top"><button class="menu" id="mn" aria-label="Menu">'+ICON.menu+'</button>'+(back?'<a class="bk" href="'+back+'" aria-label="Back">‹</a>':'')+'<div class="tt">'+t+'</div>'+(right||'')+'</div>'}
-  function paint(html,cls){app.innerHTML=html.replace('<!--page-->','');var m=document.getElementById('mn');if(m)m.onclick=function(){document.body.classList.toggle('side-open')}}
+  function top(t,back,right){return '<div class="top"><button class="menu" id="mn" aria-label="Show sidebar">'+ICON.panel+'</button>'+(back?'<a class="bk" href="'+back+'" aria-label="Back">‹</a>':'')+'<div class="tt">'+t+'</div>'+(right||'')+'</div>'}
+  /* sidebar: a drawer on narrow screens, collapsible on wide ones (remembered; Cmd/Ctrl+\\ toggles) */
+  function wide(){return innerWidth>900}
+  function setCollapsed(on){document.body.classList.toggle('side-collapsed',on);try{localStorage.setItem('side-collapsed',on?'1':'')}catch(e){}}
+  try{if(localStorage.getItem('side-collapsed'))document.body.classList.add('side-collapsed')}catch(e){}
+  function toggleSide(){if(wide())setCollapsed(!document.body.classList.contains('side-collapsed'));else document.body.classList.toggle('side-open')}
+  document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key==='\\'){e.preventDefault();toggleSide()}});
+  function paint(html,cls){app.innerHTML=html.replace('<!--page-->','');var m=document.getElementById('mn');if(m){m.onclick=toggleSide;m.title='Show sidebar'}}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   function days(){var d=EXAM[D.course];if(!d)return null;var t=new Date(d+'T09:00:00'),n=new Date();n.setHours(0,0,0,0);return Math.round((new Date(d+'T00:00:00')-n)/864e5)}
   function nb(n){return n?'<span class="n">'+n+'</span>':''}
@@ -102,7 +109,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function sidebar(cur,curStep){
     var due=oePool().length?oeDue().length:0,mi=missed().length;
     function si(href,i,t,m,on){return '<a class="si'+(on?' on':'')+'" href="'+href+'"><span class="si-i">'+i+'</span><span class="si-t">'+t+'</span>'+(m?'<span class="si-m">'+m+'</span>':'')+'</a>'}
-    var h='<div class="side-top">'+switcher()+'</div><nav class="side-nav">'+
+    var h='<div class="side-top">'+switcher()+'<button class="side-col" id="sc" aria-label="Hide sidebar" title="Hide sidebar">'+ICON.panel+'</button></div><nav class="side-nav">'+
       si('#/',ICON.dash,'Overview','',cur==='home')+
       si('#/g/all',ICON.list,'Practice','',cur==='g:all')+
       (oePool().length?si('#/r',ICON.redo,'Recall',due||'',cur==='r'):'')+
@@ -115,7 +122,7 @@ document.addEventListener('DOMContentLoaded',function(){
     });
     h+='</nav><div class="side-foot">'+si('/review',ICON.doc,'Pre-midterm review','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
     side.innerHTML=h;tex(side);var on=side.querySelector('.si-sub .si.on')||side.querySelector('.si.on');if(on&&on.scrollIntoViewIfNeeded)on.scrollIntoViewIfNeeded(false);
-    wireSwitcher();
+    wireSwitcher();var sc=document.getElementById('sc');if(sc)sc.onclick=function(){if(wide())setCollapsed(true);else document.body.classList.remove('side-open')};
     document.getElementById('rs').onclick=function(e){e.preventDefault();if(confirm('Reset all '+D.course+' progress?')){localStorage.removeItem(K);load();G=null;R=null;location.hash='#/';route()}};
   }
 
