@@ -4,7 +4,6 @@
 //   GET    /app/chats/:course          the saved chat
 //   POST   /app/chats/:course          send {text, page?, images?, model?, fast?, effort?, tag?} -> SSE events
 //   POST   /app/chats/:course/stop     stop the running answer
-//   DELETE /app/chats/:course          clear the chat (the model starts fresh; history stays searchable)
 //   POST   /router/codex/responses     internal: pi-ai's Codex path -> codex-mixed-router /v1/responses
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/chord/context";
 import { lookup } from "./auth";
@@ -71,12 +70,7 @@ Bun.serve({
       const conv = await conversation(who.owner, c);
       return json(req, { course: c.id, messages: await messages(conv), busy: running.has(runKey) });
     }
-    if (req.method === "DELETE") {
-      const conv = await conversation(who.owner, c);
-      await conv.abort(ctx).catch(() => {});
-      await conv.reset(undefined, ctx);
-      return json(req, { ok: true });
-    }
+    if (req.method === "DELETE") return json(req, { error: "chats never reset; edit an earlier message instead" }, 405);
     if (m[2]) {
       const conv = await conversation(who.owner, c);
       running.get(runKey)?.abort();

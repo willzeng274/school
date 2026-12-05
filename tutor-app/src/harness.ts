@@ -122,7 +122,6 @@ export async function messages(conv: Conversation, limit = 200): Promise<UiMessa
       if (last?.role === "assistant") { if (text) last.text += (last.text ? "\n\n" : "") + text; last.tools!.push(...tools); }
       else if (text || tools.length) out.push({ id: e.id as number, role: "assistant", text, tools });
     } else if (e.kind === "pi.compaction") out.push({ id: e.id as number, role: "note", text: "Earlier messages summarized" });
-    else if (e.kind === "pi.reset") out.push({ id: e.id as number, role: "note", text: "Chat cleared" });
   }
   return out;
 }
