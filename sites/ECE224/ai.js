@@ -1,23 +1,13 @@
 /* Ask panel. Chats live in the tutor app on William's laptop (ai.wzeng.dev/app): one durable conversation per course,
-   shared by all his devices. The key and model choice stay in this browser (shared across *.wzeng.dev via store.html). */
+   shared by all his devices. The key and model choice stay in this browser. */
 (function(){
-var API='https://ai.wzeng.dev/app',STORE='https://ece203.wzeng.dev/store.html';
+var API='https://ai.wzeng.dev/app';
 var D=window.POST||{course:document.title,key:'site',units:[]},COURSE=D.course,CK='ai-cache:'+COURSE;
 var K_KEY='ai-key',K_PREF='ai-pref';
 
-/* ---------- shared storage (key + prefs) ---------- */
-var S=(function(){
-  var frame=null,ready=null,seq=0,wait={},remote=/\.wzeng\.dev$/.test(location.hostname);
-  function local(op,k,v){try{if(op==='get')return localStorage.getItem(k);if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
-  if(remote){ready=new Promise(function(res){var done=false,t=setTimeout(function(){if(!done){done=true;remote=false;res()}},2500);
-    addEventListener('message',function(e){if(e.origin!==new URL(STORE).origin)return;var d=e.data||{};if(d.ns!=='aistore')return;
-      if(d.ready&&!done){done=true;clearTimeout(t);res()}if(d.id&&wait[d.id]){wait[d.id](d);delete wait[d.id]}});
-    frame=document.createElement('iframe');frame.src=STORE;frame.hidden=true;frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');(document.body||document.documentElement).appendChild(frame)})}
-  function call(op,k,v){if(!remote)return Promise.resolve(local(op,k,v));return ready.then(function(){if(!remote)return local(op,k,v);
-    return new Promise(function(res){var id=++seq;wait[id]=function(d){res(d.value==null?null:d.value)};frame.contentWindow.postMessage({ns:'aistore',id:id,op:op,k:k,v:v},new URL(STORE).origin);
-      setTimeout(function(){if(wait[id]){delete wait[id];res(local(op,k,v))}},2000)})})}
-  return {get:function(k){return call('get',k).then(function(v){if(v!=null)local('set',k,v);return v})},set:function(k,v){local('set',k,v);return call('set',k,v)}};
-})();
+/* ---------- storage: every course lives on study.wzeng.dev, so one origin holds the key and prefs ---------- */
+var S={get:function(k){try{return Promise.resolve(localStorage.getItem(k))}catch(e){return Promise.resolve(null)}},
+  set:function(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return Promise.resolve()}};
 
 /* ---------- rendering: markdown + KaTeX, math protected from markdown first (Kap's segmenter, in the browser) ---------- */
 var libs=null;

@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>export</title>
+<script>
+/* Hands this device's saved progress for the old site to study.wzeng.dev, once. */
+var data={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);data[k]=localStorage.getItem(k)}
+parent.postMessage({ns:'study-export',data:data},'https://study.wzeng.dev');
+</script>
