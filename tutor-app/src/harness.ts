@@ -92,7 +92,7 @@ function reminder(owner: string, c: Course, conv: Conversation, page: Page | und
       if (page.text) p += `\n<page_text>\n${page.text.slice(0, 7000)}\n</page_text>`;
       if (page.pdf?.text) p += `\n<pdf_page_text>\n${page.pdf.text.slice(0, 4500)}\n</pdf_page_text>`;
     }
-    if (page.selection) p += `\n<highlighted>\n${page.selection.slice(0, 2000)}\n</highlighted>`;
+    if (page.selection) p += `\n<highlighted>\n${page.selection.slice(0, 4000)}\n</highlighted>\n(his question is about the highlighted text)`;
     parts.push(p);
   }
   const mem = facts.list(owner);
@@ -101,7 +101,7 @@ function reminder(owner: string, c: Course, conv: Conversation, page: Page | und
 }
 
 /* ---------- reading a conversation for the UI ---------- */
-export type UiMessage = { id: number; role: "user" | "assistant" | "note"; text: string; tag?: string; images?: number; tools?: string[] };
+export type UiMessage = { id: number; role: "user" | "assistant" | "note"; text: string; tag?: string; images?: number; tools?: string[]; quote?: string };
 function assistantText(e: EntryRecord) {
   const m = e.model?.[0] as any;
   if (!m || m.role !== "assistant") return { text: "", tools: [] as string[] };
@@ -114,7 +114,7 @@ export async function messages(conv: Conversation, limit = 200): Promise<UiMessa
   const page = await conv.entries({ order: "descending" }, limit, undefined, ctx);
   const out: UiMessage[] = [];
   for (const e of [...page.items].reverse()) {
-    if (e.kind === "tutor.user") { const d = e.data as any; out.push({ id: e.id as number, role: "user", text: d.text, tag: d.tag, images: d.images }); }
+    if (e.kind === "tutor.user") { const d = e.data as any; out.push({ id: e.id as number, role: "user", text: d.text, tag: d.tag, images: d.images, quote: d.quote ?? undefined }); }
     else if (e.kind === "pi.assistant") {
       const { text, tools } = assistantText(e), last = out.at(-1);
       if (last?.role === "assistant") { if (text) last.text += (last.text ? "\n\n" : "") + text; last.tools!.push(...tools); }
@@ -126,7 +126,7 @@ export async function messages(conv: Conversation, limit = 200): Promise<UiMessa
 }
 
 /* ---------- one exchange, streamed ---------- */
-export type SendInput = { text: string; page?: Page; images?: string[]; model?: string; fast?: boolean; effort?: string; tag?: string; editOf?: number };
+export type SendInput = { text: string; page?: Page; images?: string[]; model?: string; fast?: boolean; effort?: string; tag?: string; editOf?: number; quote?: string };
 
 /** Edit an earlier message: continue from a fork made just before it, so everything after it is forgotten.
     The old branch stays in storage and in grep_history. */
@@ -180,7 +180,7 @@ export async function* send(owner: string, scope: "personal" | "all", c: Course,
     for (const s of v.tools ?? []) if (toolSeen.get(s.callId) !== s.status) { toolSeen.set(s.callId, s.status); push({ t: "tool", name: s.name, status: s.status }); }
   });
 
-  const sub = await conv.submit({ type: "input", content, entry: { kind: "tutor.user", data: { text: input.text, tag: input.tag ?? null, images: input.images?.length ?? 0 } } }, ctx);
+  const sub = await conv.submit({ type: "input", content, entry: { kind: "tutor.user", data: { text: input.text, tag: input.tag ?? null, images: input.images?.length ?? 0, quote: input.quote ?? null } } }, ctx);
   let done = false;
   const settled = sub.wait(ctx).then((s) => { done = true; wake?.(); return s; });
   while (!done || queue.length) {

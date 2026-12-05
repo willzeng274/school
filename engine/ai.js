@@ -61,10 +61,10 @@ var el=document.createElement('aside');el.className='ai';el.hidden=true;el.setAt
 el.innerHTML='<div class="ai-top"><span class="ai-tt">Ask · '+COURSE.replace('ECE ','')+'</span><div class="ai-mw" hidden><button class="ai-mb" id="ai-mb" aria-haspopup="true"><span id="ai-ml"></span>'+I.down+'</button><div class="ai-pop" id="ai-pop" hidden></div></div>'+
   '<button class="ai-ib" id="ai-new" aria-label="Clear chat" title="Clear chat" hidden>'+I.trash+'</button><button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
   '<div class="ai-body" id="ai-body"></div>'+
-  '<form class="ai-comp" id="ai-form" hidden><div class="ai-ctx" id="ai-ctx"></div><div class="ai-att" id="ai-att" hidden></div><div class="ai-box"><button type="button" class="ai-ib ai-pic" id="ai-pic" aria-label="Attach photo" title="Attach photo">'+I.img+'</button><input type="file" id="ai-file" accept="image/*" hidden><textarea id="ai-in" rows="1" placeholder="Ask about this page"></textarea><button class="ai-send" id="ai-send" aria-label="Send">'+I.send+'</button></div></form>';
+  '<form class="ai-comp" id="ai-form" hidden><div class="ai-ctx" id="ai-ctx"></div><div class="ai-chip" id="ai-chip" hidden></div><div class="ai-att" id="ai-att" hidden></div><div class="ai-box"><button type="button" class="ai-ib ai-pic" id="ai-pic" aria-label="Attach photo" title="Attach photo">'+I.img+'</button><input type="file" id="ai-file" accept="image/*" hidden><textarea id="ai-in" rows="1" placeholder="Ask about this page"></textarea><button class="ai-send" id="ai-send" aria-label="Send">'+I.send+'</button></div></form>';
 document.body.appendChild(el);
 var $=function(s){return el.querySelector(s)},body=$('#ai-body'),inp=$('#ai-in'),send=$('#ai-send'),pop=$('#ai-pop');
-var KEY='',pref={base:'gpt-6.2-astra',fast:true},models=[],msgs=[],busy=false,ctrl=null,img=null,loaded=false;
+var KEY='',pref={base:'gpt-6.2-astra',fast:true},models=[],msgs=[],busy=false,ctrl=null,img=null,loaded=false,quote='';
 try{msgs=JSON.parse(localStorage.getItem(CK))||[]}catch(e){}
 function api(path,opt){opt=opt||{};opt.headers=Object.assign({Authorization:'Bearer '+KEY},opt.headers||{});return fetch(API+path,opt)}
 function chatPath(){return '/chats/'+encodeURIComponent(COURSE)}
@@ -78,7 +78,7 @@ function pageText(){var app=document.getElementById('app');if(!app)return '';var
   c.querySelectorAll('.katex').forEach(function(k){var a=k.querySelector('annotation');k.replaceWith(document.createTextNode(a?(k.closest('.katex-display')?' \\['+a.textContent+'\\] ':' \\('+a.textContent+'\\) '):k.textContent))});
   c.querySelectorAll('.pdfv,.yt,.ai-btn,svg,.steps,.hero-art,script,style').forEach(function(n){n.remove()});
   return (c.innerText||'').replace(/\n{3,}/g,'\n\n').trim().slice(0,9000)}
-function page(){var p={title:where(),url:location.pathname+location.hash,text:pageText(),selection:selection()||undefined};
+function page(){var p={title:where(),url:location.pathname+location.hash,text:pageText(),selection:quote||selection()||undefined};
   return (window.pdfVisibleText?pdfVisibleText():Promise.resolve(null)).then(function(x){if(x)p.pdf={file:x.src,page:x.page,pages:x.pages,text:(x.text||'').slice(0,5000)};return p})}
 
 /* key screen */
@@ -106,7 +106,7 @@ document.addEventListener('click',function(e){if(!pop.hidden&&!e.target.closest(
 var SUG=['Explain this page','Quiz me on this','Check my work'];
 function bubble(m,i){
   if(m.role==='note')return '<div class="ai-note">'+esc(m.text)+'</div>';
-  if(m.role==='user')return '<div class="msg u" data-i="'+i+'">'+(m.id?'<button class="ai-edit" aria-label="Edit message" title="Edit">'+I.pen+'</button>':'')+'<div>'+(m.images?'<span class="ai-ph">'+I.img+'Photo</span>':'')+esc(m.text)+'</div></div>';
+  if(m.role==='user')return '<div class="msg u" data-i="'+i+'">'+(m.id?'<button class="ai-edit" aria-label="Edit message" title="Edit">'+I.pen+'</button>':'')+'<div>'+(m.quote?'<span class="ai-q">'+esc(m.quote.length>160?m.quote.slice(0,160)+'…':m.quote)+'</span>':'')+(m.images?'<span class="ai-ph">'+I.img+'Photo</span>':'')+esc(m.text)+'</div></div>';
   return '<div class="msg a'+(m.err?' err':'')+'">'+md(m.text)+'</div>';
 }
 function paint(){
@@ -120,14 +120,15 @@ function refresh(){return api(chatPath()).then(function(r){if(r.status===401){KE
 function ask(q,editOf){
   if(busy||(!q.trim()&&!img))return;busy=true;send.innerHTML=I.stop;send.classList.add('stop');
   var photo=img;img=null;$('#ai-att').hidden=true;$('#ai-att').innerHTML='';
-  var u={role:'user',text:q.trim()||'Check my work',images:photo?1:0},a={role:'assistant',text:''};
+  var u={role:'user',text:q.trim()||'Check my work',images:photo?1:0,quote:quote||undefined},a={role:'assistant',text:''};
   if(editOf!=null){var at=msgs.findIndex(function(m){return m.id===editOf});if(at>=0)msgs=msgs.slice(0,at)}
   msgs.push(u,a);paint();
   var node=body.lastChild;node.innerHTML='<div class="ai-work"><div class="think"><i></i><i></i><i></i></div><span class="ai-st"></span></div>';
   var raf=0;function draw(){raf=0;node.innerHTML=md(a.text);body.scrollTop=body.scrollHeight}
   ctrl=new AbortController();
   page().then(function(p){return api(chatPath(),{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({text:u.text,page:p,images:photo?[photo]:[],model:pref.base,fast:!!pref.fast,tag:where(),editOf:editOf==null?undefined:editOf})})})
+    body:JSON.stringify({text:u.text,page:p,images:photo?[photo]:[],model:pref.base,fast:!!pref.fast,tag:where(),quote:quote||undefined,editOf:editOf==null?undefined:editOf})})
+    .then(function(r){setQuote('');return r})})
   .then(function(r){
     if(r.status===401)throw new Error('key');if(!r.ok)return r.json().then(function(j){throw new Error(j.error||('Error '+r.status))});
     var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
@@ -162,7 +163,30 @@ body.addEventListener('click',function(e){var b=e.target.closest('.ai-edit');if(
 /* copy LaTeX of a display equation, copy code */
 body.addEventListener('click',function(e){var m=e.target.closest('.ai-math');if(m&&navigator.clipboard){navigator.clipboard.writeText(m.dataset.tex);m.classList.add('copied');setTimeout(function(){m.classList.remove('copied')},900)}});
 
-function ctxLine(){var s=selection();$('#ai-ctx').textContent=where()+(s?' · selection':'')}
+function ctxLine(){var s=quote?'':selection();$('#ai-ctx').textContent=where()+(s?' · selection':'')}
+/* quoted context: text selected on the page, attached to the next question */
+function setQuote(s){quote=(s||'').trim().slice(0,4000);var c=$('#ai-chip');c.hidden=!quote;
+  c.innerHTML=quote?'<span class="ai-chip-t">'+esc(quote.length>220?quote.slice(0,220)+'…':quote)+'</span><button type="button" aria-label="Remove quote">'+I.x+'</button>':'';
+  if(quote)c.querySelector('button').onclick=function(){setQuote('');inp.focus()};ctxLine()}
+window.aiAsk=function(text,prompt){setQuote(text);toggle(true);setTimeout(function(){if(prompt){inp.value=prompt;inp.oninput()}inp.focus({preventScroll:true})},80)};
+var selBtn=document.createElement('button');selBtn.className='ai-selbtn';selBtn.type='button';selBtn.innerHTML=I.chat+'<span>Ask</span>';selBtn.hidden=true;document.body.appendChild(selBtn);
+var selText='';
+function placeSel(){var s=window.getSelection&&getSelection();if(!s||s.isCollapsed||!s.rangeCount){selBtn.hidden=true;return}
+  var t=String(s).trim(),node=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement),app=document.getElementById('app');
+  if(t.length<2||!node||!app||!app.contains(node)||el.contains(node)||node.closest('textarea,input')){selBtn.hidden=true;return}
+  /* math keeps its LaTeX: rebuild the selection's text with KaTeX annotations */
+  var frag=s.getRangeAt(0).cloneContents(),box=document.createElement('div');box.appendChild(frag);
+  box.querySelectorAll('.katex').forEach(function(k){var a=k.querySelector('annotation');k.replaceWith(document.createTextNode(a?'$'+a.textContent+'$':k.textContent))});
+  selText=(box.innerText||box.textContent||t).trim()||t;
+  var r=s.getRangeAt(0).getBoundingClientRect();selBtn.hidden=false;
+  var x=Math.min(innerWidth-selBtn.offsetWidth-8,Math.max(8,r.left+r.width/2-selBtn.offsetWidth/2)),y=r.top-selBtn.offsetHeight-8;if(y<60)y=r.bottom+8;
+  selBtn.style.left=x+'px';selBtn.style.top=y+'px'}
+document.addEventListener('mouseup',function(){setTimeout(placeSel,10)});document.addEventListener('keyup',function(e){if(e.shiftKey||e.key==='Shift')placeSel()});
+document.addEventListener('touchend',function(){setTimeout(placeSel,250)});
+document.addEventListener('selectionchange',function(){var s=getSelection();if(!s||s.isCollapsed)selBtn.hidden=true});
+addEventListener('scroll',function(){selBtn.hidden=true},true);
+selBtn.addEventListener('mousedown',function(e){e.preventDefault()});
+selBtn.onclick=function(){selBtn.hidden=true;var t=selText;getSelection().removeAllRanges();aiAsk(t)};
 $('#ai-form').onsubmit=function(e){e.preventDefault();if(busy){stop();return}var q=inp.value;inp.value='';inp.style.height='';ask(q)};
 inp.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ai-form').requestSubmit()}};
 inp.oninput=function(){inp.style.height='';inp.style.height=Math.min(inp.scrollHeight,160)+'px'};
