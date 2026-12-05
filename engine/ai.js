@@ -59,10 +59,20 @@ var I={chat:ic('<path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7A1.5 1.5 0 0 1 13 4.5v5A1.5
 var TOOL={search_course_files:'Searching course files',read_course_file:'Reading notes',view_pdf_page:'Looking at a page',list_course_files:'Browsing files',grep_history:'Searching past chats',read_course_chat:'Checking your other course',remember:'Noting that',recall_facts:'Checking memory',load_skill:'Switching to Socratic mode'};
 var el=document.createElement('aside');el.className='ai';el.hidden=true;el.setAttribute('aria-label','Ask');
 el.innerHTML='<div class="ai-top"><span class="ai-tt">Ask · '+COURSE.replace('ECE ','')+'</span><div class="ai-mw" hidden><button class="ai-mb" id="ai-mb" aria-haspopup="true"><span id="ai-ml"></span>'+I.down+'</button><div class="ai-pop" id="ai-pop" hidden></div></div>'+
-  <button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
+  '<button class="ai-ib" id="ai-close" aria-label="Close">'+I.x+'</button></div>'+
   '<div class="ai-body" id="ai-body"></div>'+
   '<form class="ai-comp" id="ai-form" hidden><div class="ai-ctx" id="ai-ctx"></div><div class="ai-chip" id="ai-chip" hidden></div><div class="ai-att" id="ai-att" hidden></div><div class="ai-box"><button type="button" class="ai-ib ai-pic" id="ai-pic" aria-label="Attach photo" title="Attach photo">'+I.img+'</button><input type="file" id="ai-file" accept="image/*" hidden><textarea id="ai-in" rows="1" placeholder="Ask about this page"></textarea><button class="ai-send" id="ai-send" aria-label="Send">'+I.send+'</button></div></form>';
 document.body.appendChild(el);
+/* resizable: drag the panel's left edge; width is remembered on this device (double-click the edge to reset) */
+var grip=document.createElement('div');grip.className='ai-grip';grip.title='Drag to resize';el.appendChild(grip);
+function setW(w){w=Math.round(Math.max(320,Math.min(w,Math.max(360,innerWidth-480))));document.documentElement.style.setProperty('--ai-w',w+'px');return w}
+try{var sw=+localStorage.getItem('ai-width');if(sw)setW(sw)}catch(e){}
+grip.addEventListener('pointerdown',function(e){e.preventDefault();grip.setPointerCapture(e.pointerId);document.body.classList.add('ai-resizing');
+  function mv(ev){setW(innerWidth-ev.clientX)}
+  function up(ev){grip.releasePointerCapture(e.pointerId);grip.removeEventListener('pointermove',mv);grip.removeEventListener('pointerup',up);document.body.classList.remove('ai-resizing');
+    try{localStorage.setItem('ai-width',String(setW(innerWidth-ev.clientX)))}catch(x){}}
+  grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',up)});
+grip.addEventListener('dblclick',function(){document.documentElement.style.removeProperty('--ai-w');try{localStorage.removeItem('ai-width')}catch(e){}});
 var $=function(s){return el.querySelector(s)},body=$('#ai-body'),inp=$('#ai-in'),send=$('#ai-send'),pop=$('#ai-pop');
 var KEY='',pref={base:'gpt-6.2-astra',fast:true},models=[],msgs=[],busy=false,ctrl=null,img=null,loaded=false,quote='';
 try{msgs=JSON.parse(localStorage.getItem(CK))||[]}catch(e){}

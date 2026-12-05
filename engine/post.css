@@ -519,7 +519,7 @@ main#app .yt svg,main#app .pdfv svg{filter:none}
 /* ---- Ask panel (ai.js) ---- */
 .ai-btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:0;border-radius:var(--r-nav);background:none;color:var(--muted-fg);font:500 13px var(--sans);cursor:pointer;margin-left:8px;flex:none}
 .ai-btn:hover,body.ai-open .ai-btn{background:var(--accent);color:var(--foreground)}
-.ai{position:fixed;top:0;right:0;bottom:0;width:400px;z-index:45;display:flex;flex-direction:column;background:var(--side-bg);border-left:1px solid var(--hairline);box-shadow:var(--shadow-pop);animation:in .15s ease-out}
+.ai{position:fixed;top:0;right:0;bottom:0;width:var(--ai-w,400px);z-index:45;display:flex;flex-direction:column;background:var(--side-bg);border-left:1px solid var(--hairline);box-shadow:var(--shadow-pop);animation:in .15s ease-out}
 .ai[hidden]{display:none}
 .ai svg{filter:none!important}
 .ai-top{display:flex;align-items:center;gap:4px;height:var(--bar-h);padding:0 10px 0 18px;border-bottom:1px solid var(--hairline);flex:none}
@@ -573,7 +573,7 @@ main#app .yt svg,main#app .pdfv svg{filter:none}
 .ai .inp:focus-visible,.ai textarea:focus-visible{outline:none}
 .ai-key .inp:focus{border-color:rgb(252 252 252/.45);box-shadow:none}
 .ai-body .tw{margin:8px 0 12px;max-width:100%}.ai-body table.pt{font-size:13px}.ai-body table.pt th,.ai-body table.pt td{padding:6px 9px;text-align:left}
-@media (min-width:1200px){body.ai-open main#app{margin-right:400px}body.ai-open .navbar{right:400px}}
+@media (min-width:1200px){body.ai-open main#app{margin-right:var(--ai-w,400px)}body.ai-open .navbar{right:var(--ai-w,400px)}}
 @media (max-width:900px){.ai-btn span{display:none}}
 @media (max-width:600px){.ai{width:100%;border-left:0;box-shadow:none}}
 .ai-tag{font:500 11.5px var(--sans);color:var(--quiet);text-align:right;margin:0 2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -644,3 +644,11 @@ main#app .yt svg,main#app .pdfv svg{filter:none}
 /* calmer answer boxes */
 .page textarea.ans:focus{border-color:rgb(252 252 252/.4);box-shadow:none}
 .rask{justify-content:flex-end;margin-top:6px}
+
+/* ---- Ask: resize handle ---- */
+.ai-grip{position:absolute;top:0;bottom:0;left:-4px;width:9px;cursor:col-resize;z-index:3;touch-action:none}
+.ai-grip::after{content:"";position:absolute;top:50%;left:3px;width:3px;height:40px;margin-top:-20px;border-radius:999px;background:var(--input);opacity:0;transition:opacity .15s}
+.ai-grip:hover::after,body.ai-resizing .ai-grip::after{opacity:1}
+body.ai-resizing,body.ai-resizing *{cursor:col-resize!important;user-select:none!important}
+body.ai-resizing main#app{transition:none}
+@media (max-width:600px){.ai-grip{display:none}}
