@@ -663,3 +663,8 @@ body.ai-resizing main#app{transition:none}
   body.side-collapsed .navbar{left:0}
   body.side-collapsed .menu{display:grid}
 }
+.qmeta{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}.qmeta .tag{margin:0}
+.qnew{font:550 11.5px var(--sans);color:var(--foreground);background:var(--accent);padding:2px 8px;border-radius:999px}
+.pdone{margin-left:auto;font:400 12.5px var(--sans);color:var(--muted-fg);font-variant-numeric:tabular-nums}
+.end-state .pdone{display:block;margin:6px 0 0}
+@media(max-width:600px){.qmeta .pdone{display:none}.pseg a{padding:0 9px}}
