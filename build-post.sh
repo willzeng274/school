@@ -2,7 +2,7 @@
 # usage: build-post.sh 224 [deploy]
 set -e
 c=$1; E="$(dirname $0)/post-engine"; S="$(dirname $0)/ECE$c/site"
-cp "$E/post.js" "$E/post.css" "$E/post-extra.js" "$E/pdfview.js" "$E/illus.js" "$E/ai.js" "$S/"
+cp "$E/post.js" "$E/post.css" "$E/post-extra.js" "$E/pdfview.js" "$E/illus.js" "$E/ai.js" "$E/scratch.js" "$S/"
 [ -f "$E/prob$c.js" ] && cp "$E/prob$c.js" "$S/post-problems.js"
 [ -f "$E/recall/$c.js" ] && cp "$E/recall/$c.js" "$S/post-recall.js"
 if [ -f "$E/drill/post$c.js" ]; then cp "$E/drill/post$c.js" "$S/post-mcq.js"; else echo "window.MCQ_EXTRA={};" > "$S/post-mcq.js"; fi
@@ -20,6 +20,7 @@ if [ -f post.html ]; then
 fi
 grep -q pdfview.js index.html || sed -i '' 's#<script defer src="post-extra.js"></script>#<script defer src="post-extra.js"></script>\n<script defer src="pdfview.js"></script>#' index.html
 grep -q post-extra.js index.html || sed -i '' 's#<script defer src="post-learn.js"></script>#<script defer src="post-learn.js"></script>\n<script defer src="post-problems.js"></script>\n<script defer src="post-extra.js"></script>#' index.html
+grep -q scratch.js index.html || sed -i '' 's#<script defer src="post.js"></script>#<script defer src="scratch.js"></script>\n<script defer src="post.js"></script>#' index.html
 grep -q illus.js index.html || sed -i '' 's#<script defer src="post.js"></script>#<script defer src="illus.js"></script>\n<script defer src="post.js"></script>#' index.html
 grep -q post-mcq.js index.html || sed -i '' 's#<script defer src="post-extra.js"></script>#<script defer src="post-mcq.js"></script>\n<script defer src="pre-mcq.js"></script>\n<script defer src="post-extra.js"></script>#' index.html
 grep -q pre-units.js index.html || sed -i '' 's#<script defer src="pre-mcq.js"></script>#<script defer src="pre-mcq.js"></script>\n<script defer src="pre-units.js"></script>#' index.html

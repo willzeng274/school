@@ -216,6 +216,16 @@ document.addEventListener('DOMContentLoaded',function(){
     tex(app);window.scrollTo(0,0);
   }
 
+  /* scratch canvas beside questions: one persistent canvas per course, toggled from the top bar */
+  var SCR=null,SCRHOST=null;
+  function scrOpen(){var v=localStorage.getItem('scratch-open');return v==null?innerWidth>=1100:v==='1'}
+  function scrBtn(){return window.Scratch?'<button class="tl scr-tg'+(scrOpen()?' on':'')+'" id="scr-tg" title="Scratch canvas">'+SCRICON+'<span>Scratch</span></button>':''}
+  var SCRICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z"/></svg>';
+  function qwrap(inner){return '<div class="qwrap'+(window.Scratch&&scrOpen()?' sc-on':'')+'"><div class="qcol">'+inner+'</div><div class="qscr" id="qscr"></div></div>'}
+  function mountScr(){var t=document.getElementById('scr-tg'),slot=document.getElementById('qscr');if(!window.Scratch||!slot)return;
+    if(t)t.onclick=function(){localStorage.setItem('scratch-open',scrOpen()?'0':'1');t.classList.toggle('on',scrOpen());var w=app.querySelector('.qwrap');if(w)w.classList.toggle('sc-on',scrOpen());app.querySelector('.page').classList.toggle('wide',scrOpen());place()};
+    function place(){if(!scrOpen())return;if(!SCRHOST){SCRHOST=document.createElement('div');SCRHOST.className='scr';slot.appendChild(SCRHOST);SCR=new Scratch(SCRHOST,D.course.replace(' ','').toLowerCase()+'-scratch')}else{slot.appendChild(SCRHOST);SCR.refresh()}}
+    place()}
   var G=null;
   function grind(id,scope){
     if(id==='all'){scope=SCOPES.indexOf(scope)>=0?scope:curScope();localStorage.setItem('prac-scope',scope)}else scope='';
@@ -244,10 +254,11 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     var order=q.o.map(function(_,i){return i});if(!q.fix)shuffle(order);
     var miss=S.st[q.id]&&S.st[q.id].l===0,mixed=G.id==='all'||G.id==='missed';
-    paint(top(gTitle(),back,scopeSeg())+'<div class="page fade"><div class="qhead"><div class="prog"><i style="width:'+(100*G.i/G.q.length)+'%"></i></div>'+(miss?'<span class="qbad">Missed</span>':'')+'<span class="ctr">'+(G.i+1)+'/'+G.q.length+'</span></div>'+
+    paint(top(gTitle(),back,scopeSeg()+scrBtn())+'<div class="page fade'+(window.Scratch&&scrOpen()?' wide':'')+'">'+qwrap('<div class="qhead"><div class="prog"><i style="width:'+(100*G.i/G.q.length)+'%"></i></div>'+(miss?'<span class="qbad">Missed</span>':'')+'<span class="ctr">'+(G.i+1)+'/'+G.q.length+'</span></div>'+
       (mixed?'<div class="qmeta"><span class="tag">'+q.unit.title+'</span>'+(S.st[q.id]?'':'<span class="qnew">New</span>')+doneLine()+'</div>':'')+'<div class="q">'+q.q+'</div><div id="os">'+
       order.map(function(oi,k){return '<button class="opt" data-i="'+oi+'"><span class="k">'+(k+1)+'</span><span class="ot">'+q.o[oi]+'</span></button>'}).join('')+
-      '</div><div id="why"></div><div class="bar end"><button class="btn" id="sk">Skip</button><button class="btn dark" id="nx" disabled>Next</button></div></div>');
+      '</div><div id="why"></div><div class="bar end"><button class="btn" id="sk">Skip</button><button class="btn dark" id="nx" disabled>Next</button></div>')+'</div>');
+    mountScr();
     var done=false,btns=[].slice.call(app.querySelectorAll('.opt'));
     function pick(oi){
       if(done)return;done=true;var ok=oi===q.a;
@@ -255,7 +266,11 @@ document.addEventListener('DOMContentLoaded',function(){
       var s=S.st[q.id]||{r:0,w:0};s.l=ok?1:0;ok?s.r++:s.w++;S.st[q.id]=s;save();
       var pd=app.querySelector('.qmeta .pdone');if(pd)pd.outerHTML=doneLine();var nw=app.querySelector('.qnew');if(nw)nw.remove();
       G.n++;if(ok)G.ok++;else if(!q.re){var c={};for(var k in q)c[k]=q[k];c.re=1;G.q.push(c)}
-      var w=document.getElementById('why');w.innerHTML='<div class="why"><b>'+(ok?'Right.':'Not quite.')+'</b>'+(ok?'':' <span class="ot">'+q.o[q.a]+'</span>')+'<div class="wt">'+q.w+'</div></div>';
+      document.getElementById('os').classList.add('answered');
+      var w=document.getElementById('why');w.innerHTML='<div class="sol '+(ok?'ok':'bad')+'"><div class="sol-h"><span class="sol-i">'+(ok?'✓':'✕')+'</span>'+(ok?'Correct':'Not quite')+'</div>'+
+        (ok?'':'<div class="sol-a"><span class="sol-l">Answer</span><span class="sol-v">'+q.o[q.a]+'</span></div>')+
+        (q.w?'<div class="sol-w">'+q.w+'</div>':'')+'<div class="sol-f">'+(window.aiAsk?'<a href="#" id="sol-ask">Ask why</a>':'')+'<span class="sol-k">Enter for next</span></div></div>';
+      var sa=document.getElementById('sol-ask');if(sa)sa.onclick=function(e){e.preventDefault();aiAsk('Question: '+clean(q.q)+'\nOptions: '+q.o.map(function(x,i){return (i+1)+') '+clean(x)}).join(' | ')+'\nI picked: '+clean(q.o[oi])+'\nCorrect: '+clean(q.o[q.a])+'\nExplanation given: '+clean(q.w||''),'Explain why')};
       tex(w);var nx=document.getElementById('nx');nx.disabled=false;nx.focus({preventScroll:true});
     }
     btns.forEach(function(b){b.onclick=function(){pick(+b.dataset.i)}});
@@ -282,10 +297,11 @@ document.addEventListener('DOMContentLoaded',function(){
     if(R.i>=R.q.length){var md=mode;paint(top(recallTitle(mode),back,tabs)+'<div class="page fade"><div class="end-state">'+ill('trophy')+'<div class="q">'+R.ok+' / '+R.q.length+' solid</div><div class="bar end"><a class="btn" href="'+back+'">Done</a><button class="btn dark" id="rag">Again</button></div></div></div>');
       document.getElementById('rag').onclick=function(){var again=R.q.map(function(x){return x});R={mode:md,q:shuffle(again),i:0,ok:0};recall(md)};return}
     var x=R.q[R.i],rec=S.oe[x.id]||{b:0},can=!!(window.studyGrade&&localStorage.getItem('ai-key'));
-    paint(top(recallTitle(mode),back,tabs)+'<div class="page fade"><div class="qhead"><div class="prog"><i style="width:'+(100*R.i/R.q.length)+'%"></i></div><span class="ctr">'+(R.i+1)+'/'+R.q.length+'</span></div><span class="tag">'+x.u.title+'</span><div class="q">'+x.q+'</div>'+
+    paint(top(recallTitle(mode),back,tabs+scrBtn())+'<div class="page fade'+(window.Scratch&&scrOpen()?' wide':'')+'">'+qwrap('<div class="qhead"><div class="prog"><i style="width:'+(100*R.i/R.q.length)+'%"></i></div><span class="ctr">'+(R.i+1)+'/'+R.q.length+'</span></div><span class="tag">'+x.u.title+'</span><div class="q">'+x.q+'</div>'+
       (can?'<textarea class="ans" id="rta" rows="3" placeholder="Answer from memory"></textarea>':'')+'<div id="rres"></div><div class="why" id="ra" hidden>'+x.a+'</div>'+
       '<div class="bar end" id="rb">'+(can?'<button class="btn" id="rs2">Show answer</button><button class="btn dark" id="rck">Check</button>':'<button class="btn dark" id="rs2">Show answer</button>')+'</div>'+
-      '<div class="also rask"><a href="#" id="rask">Ask about this</a></div></div>');
+      '<div class="also rask"><a href="#" id="rask">Ask about this</a></div>')+'</div>');
+    mountScr();
     function grade(ok){if(ok){var b=Math.min(rec.b+1,GAP.length-1);S.oe[x.id]={b:b,t:Date.now()+GAP[b]*864e5};R.ok++}else S.oe[x.id]={b:0,t:Date.now()};save();R.i++;recall(mode)}
     function reveal(suggest){document.getElementById('ra').hidden=false;
       document.getElementById('rb').innerHTML='<button class="btn'+(suggest===0?' dark':'')+'" id="rn">Not yet</button><button class="btn'+(suggest===0?'':' dark')+'" id="ry">Got it</button>';
