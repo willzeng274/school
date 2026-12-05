@@ -27,7 +27,7 @@
     c.querySelectorAll('.aic,button,canvas,.tools,details,script,style').forEach(function(n){n.remove()});return (c.innerText||c.textContent||'').replace(/\n{3,}/g,'\n\n').trim()}
   function html2txt(h){var d=document.createElement('div');d.innerHTML=h;return txt(d)}
   function verdict(res){var v=['correct','partial','incorrect'].indexOf(res.verdict)>=0?res.verdict:'partial',L={correct:'Right',partial:'Partly right',incorrect:'Not quite'}[v];
-    return '<div class="aic-res '+v+'"><div class="aic-h"><span class="aic-v">'+L+'</span>'+(res.score!=null?'<span class="aic-s">'+res.score+'/100</span>':'')+'</div><div class="aic-f">'+esc(res.feedback||'')+'</div>'+
+    return '<div class="aic-res '+v+'"><div class="aic-h"><span class="aic-v">'+L+'</span>'+(res.score!=null?'<span class="aic-s">'+res.score+'/100</span>':'')+'</div><div class="aic-f">'+esc(res.feedback||'').replace(/`([^`]+)`/g,'<code>$1</code>')+'</div>'+
       (res.missing&&res.missing.length&&v!=='correct'?'<div class="aic-m">'+res.missing.map(function(m){return '<span>'+esc(m)+'</span>'}).join('')+'</div>':'')+'</div>'}
   function render(el){if(window.renderMathInElement)try{renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}}
   function busy(b,on,label){b.disabled=on;b.innerHTML=on?'<span class="aic-spin"></span>Checking':label}
