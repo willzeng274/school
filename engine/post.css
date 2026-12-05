@@ -629,3 +629,8 @@ main#app .yt svg,main#app .pdfv svg{filter:none}
 .ai-et{width:100%;border:1px solid rgb(252 252 252/.45);border-radius:14px;background:var(--background);padding:9px 12px;font:14px/1.5 var(--sans);resize:none;outline:none}
 .ai-eb{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
 .ai-body .msg.u.editing>div{background:none;padding:0;max-width:none;border-radius:0}
+/* ---- recall ---- */
+.rseg{margin-left:8px}.rseg a{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font:550 13px var(--sans);color:var(--muted-fg);text-decoration:none}
+.rseg a.on{background:var(--accent);color:var(--foreground)}.rseg a:hover{color:var(--foreground)}
+.page textarea.ans{margin:6px 0 4px;min-height:84px}
+.why.rv.correct{border-color:rgb(74 222 128/.45)}.why.rv.partial{border-color:rgb(250 204 21/.4)}.why.rv.incorrect{border-color:rgb(248 113 113/.45)}

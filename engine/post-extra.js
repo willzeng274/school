@@ -24,6 +24,7 @@ POST.units.forEach(function(u){
   }
   if(x.oe)u.oe=x.oe;
 });
+if(window.RECALL_EXTRA)POST.units.forEach(function(u){var e=RECALL_EXTRA[u.id];if(e&&e.length)u.oe=(u.oe||[]).concat(e)});
 if(P.scope)POST.scope=P.scope;
 if(POST.scope.indexOf('/review')<0)POST.scope+=' · <a href="/review">Pre-midterm review</a>';
 })();
