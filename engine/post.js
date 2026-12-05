@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var t0=new Date();t0.setHours(0,0,0,0);
     return '<div class="csw"><button class="brand csw-b" id="csw" aria-haspopup="true" aria-expanded="false"><span>'+D.course+'</span>'+CHEV+'</button><div class="csw-pop" id="csw-pop" hidden>'+
       ALL.map(function(c){var n=Math.round((new Date(c[2]+'T00:00:00')-t0)/864e5),on=c[0]===D.course;
-        return '<a class="csw-i'+(on?' on':'')+'" href="'+courseHref(c[0])+'"><span class="csw-t"><b>'+c[0]+'</b><small>'+c[1]+'</small></span><span class="csw-m">'+(n>=0?n+'d':'done')+'</span>'+(on?ICON.check:'')+'</a>'}).join('')+'</div></div>';
+        return '<a class="csw-i'+(on?' on':'')+'" href="'+courseHref(c[0])+'"><span class="csw-t"><b>'+c[0]+'</b><small>'+c[1]+'</small></span><span class="csw-m">'+(n>=0?n+'d':'done')+'</span></a>'}).join('')+'</div></div>';
   }
   function wireSwitcher(){
     var b=document.getElementById('csw'),pop=document.getElementById('csw-pop');if(!b)return;
