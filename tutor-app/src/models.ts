@@ -18,7 +18,7 @@ export function catalog(): { id: string; name: string }[] {
   return d.models.filter((m) => m.visibility === "list").map((m) => ({ id: m.slug, name: m.display_name ?? m.slug }));
 }
 
-export const WORK = /^(whop|fastwhop|poly|cursor)-/;
+export const WORK = /^(whop|fastwhop|poly)-/;
 
 function model(id: string, name: string) {
   const claude = id.includes("claude");
