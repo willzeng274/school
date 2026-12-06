@@ -717,3 +717,28 @@ main#app .scr svg{filter:none}
 .top .scr-tg{gap:6px;border:0;background:none;cursor:pointer;font-family:var(--sans)}.top .scr-tg.on{color:var(--foreground);background:var(--accent)}
 @media(max-width:1099px){.qwrap.sc-on{display:block}.qscr{position:relative;top:0;height:62vh;margin-top:24px}}
 @media(max-width:600px){.top .scr-tg span{display:none}.scr-g:last-child{margin-left:0}}
+/* ---- phone & iPad polish ---- */
+.top .rseg{flex-wrap:nowrap;flex:none;white-space:nowrap}
+@media(max-width:440px){
+  .top{gap:4px}.top .rseg{margin-left:2px}.top .rseg a{padding:0 8px;font-size:12.5px;height:28px}
+  .top .scr-tg{padding:0 8px}
+}
+@media(max-width:374px){.top .tt{display:none}.top .rseg{margin-left:auto}}
+/* iPhone zooms in on focus when text is under 16px */
+@media(pointer:coarse){input,textarea,select{font-size:16px!important}}
+/* touch screens keep :hover after a tap; don't leave the last tapped option highlighted */
+@media(hover:none){
+  .opt:not(.right):not(.wrong):hover{background:transparent}
+  .scr-b:hover:not(:disabled):not(.on),.scr-col:hover:not(.on){background:none}
+}
+@media(hover:none),(pointer:coarse){.sol-k{display:none}}
+/* scratch toolbar: compact when the canvas column is narrow (iPad landscape, phones) */
+.scr{container-type:inline-size}
+@container (max-width:440px){
+  .scr-bar{gap:4px;top:8px;left:8px;right:8px}
+  .scr-b{width:27px;height:27px}.scr-b svg{width:15px;height:15px}
+  .scr-col{width:23px;height:23px}.scr-col::after{width:12px;height:12px}
+  .scr-g{padding:2px}.scr-c{padding:2px 3px}
+}
+@container (max-width:380px){.scr-col:nth-child(n+4){display:none}}
+@media(max-width:600px){.qscr{height:58vh;min-height:320px}}
