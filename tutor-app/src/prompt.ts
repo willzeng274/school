@@ -106,12 +106,12 @@ export const SYLLABUS = (c: Course) => {
   const s = SYL.d[c.dir]; if (!s) return undefined;
   const row = (u: any) => `- ${u.title}${u.sub ? `: ${u.sub}` : ""}${u.files?.length ? ` (${u.files.join("; ")})` : ""}`;
   return `
-course map. the final is cumulative: it covers everything below. his site shows post-midterm units by default; pre-midterm units sit in a collapsed "Pre-midterm" section (same course, same practice tracking). treat pre-midterm material as fully in scope and connect new topics back to it
+course map. the final is cumulative: it covers everything below. his site shows post-midterm units by default; pre-midterm units sit in a collapsed "Pre-midterm" section (same course, same practice tracking). treat pre-midterm material as fully in scope and connect new topics back to it. units or parts marked optional / not on the final: still teach them if he asks, but say so and don't quiz him on them unprompted
 
 post-midterm units:
 ${s.post.map(row).join("\n")}
 
 pre-midterm units:
-${s.pre.map(row).join("\n")}${s.midterms?.length ? `\n\npast midterms in his folder: ${s.midterms.join("; ")}` : ""}
+${s.pre.map(row).join("\n")}${s.extra?.length ? `\n\nfinal-exam material:\n${s.extra.map((u: any) => `- ${u.title}: ${u.sub}\n${u.files.map((f: string) => `  - ${f}`).join("\n")}`).join("\n")}` : ""}${s.exam?.length ? `\n\nwhat the instructor said about the final (treat as authoritative):\n${s.exam.map((n: string) => `- ${n.replace(/<[^>]+>/g, "")}`).join("\n")}` : ""}${s.midterms?.length ? `\n\npast midterms in his folder: ${s.midterms.join("; ")}` : ""}
 `.trim();
 };

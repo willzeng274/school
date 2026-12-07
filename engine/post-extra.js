@@ -27,6 +27,19 @@ POST.units.forEach(function(u){
 /* extra generated MCQs: appended so existing question ids stay stable */
 if(window.MCQ_EXTRA)POST.units.forEach(function(u){var e=MCQ_EXTRA[u.id];if(e&&e.length)u.qs=(u.qs||[]).concat(e)});
 if(window.RECALL_EXTRA)POST.units.forEach(function(u){var e=RECALL_EXTRA[u.id];if(e&&e.length)u.oe=(u.oe||[]).concat(e)});
+/* final-exam info: instructor notes on the overview, plus extra units (past finals, labs) built from PDF lists */
+if(window.EXAM_INFO){
+  var XD='http://127.0.0.1:8763/'+POST.course.replace(' ','')+'/',xenc=function(f){return XD+f.split('/').map(encodeURIComponent).join('/')};
+  var xtabs=function(list){return '<div class="rsw"><div class="rtabs">'+list.map(function(p,i){return '<button class="rtab'+(i?'':' on')+'" data-k="'+i+'">'+p[0]+'</button>'}).join('')+'</div>'+
+    list.map(function(p,i){return '<div class="rpane" data-k="'+i+'"'+(i?' hidden':'')+'><div class="pdfv" data-crop="0" data-src="'+xenc(p[1])+'"></div></div>'}).join('')+'</div>'};
+  POST.examNotes=EXAM_INFO.notes||[];
+  (EXAM_INFO.units||[]).forEach(function(u){
+    var lab=/lab/i.test(u.id);
+    POST.units.push({id:u.id,title:u.title,sub:u.sub,qs:[],oe:[],steps:u.files.map(function(f){
+      var tabs=f.slice(1).map(function(path,i){return [lab?(i===0?'Manual':/201/.test(path)?'Lab test · 201':'Lab test'):(i===0?'Questions':'Solutions'),path]});
+      return '<h3>'+f[0]+'</h3>'+xtabs(tabs)})});
+  });
+}
 /* pre-midterm units: hidden under a collapsed "Pre-midterm" section; practice shares ids with the Pre scope (pre.<n>) */
 if(window.PRE_UNITS){
   var CD=POST.course.replace(' ',''),base='http://127.0.0.1:8763/'+CD+'/',enc=function(f){return base+f.split('/').map(encodeURIComponent).join('/')};

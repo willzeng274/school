@@ -176,22 +176,24 @@ document.addEventListener('DOMContentLoaded',function(){
       (window.ART?ART.hero(HERO[D.course]||'books'):'')+'</div>'+
       '<a class="next" href="#/u/'+cont+'">'+art(subj(cu),'lg')+'<span class="next-b"><span class="next-t">'+cu.title+'</span></span><span class="btn dark">'+(S.last?'Continue':'Start')+'</span></a>'+
       '<div class="also"><a href="#/g/all/'+curScope()+'">Practice'+nb(unseen(scopeQs(curScope())))+'</a>'+(due?'<a href="#/r">Recall'+nb(due)+'</a>':(oePool().length?'<a href="#/r/all">Recall all'+nb(oePool().length)+'</a>':''))+(mi?'<a href="#/g/missed">Missed'+nb(mi)+'</a>':'')+'</div>'+
+      (D.examNotes&&D.examNotes.length?'<details class="exn"'+(localStorage.getItem('exn-'+D.course)?'':' open')+'><summary>About the final</summary><ul>'+D.examNotes.map(function(n){return '<li>'+n+'</li>'}).join('')+'</ul></details>':'')+
       '<h2 class="h2">Units</h2><div class="panel">'+D.units.map(mrow).join('')+'</div>'+
       (PRE.length?'<button class="h2 h2-t'+(preOpen()?' open':'')+'" id="pre-h">Pre-midterm'+CARET+'<span class="h2-m">'+PRE.length+' units</span></button>'+(preOpen()?'<div class="panel">'+PRE.map(mrow).join('')+'</div>':''):'')+'</div>');
+    var ex=app.querySelector('.exn');if(ex)ex.ontoggle=function(){localStorage.setItem('exn-'+D.course,ex.open?'':'1')};
     var ph=document.getElementById('pre-h');if(ph)ph.onclick=function(){localStorage.setItem('pre-open',preOpen()?'':'1');home()};
     tex(app);
   }
 
-  function mrow(u){var n=u.qs.length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:'');
+  function mrow(u){var n=qsOf(u).length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:'');
     return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+'</span>'+(u.sub&&isPre(u)?'<span class="mrow-s">'+u.sub+'</span>':'')+'</span><span class="mrow-c">'+tr+'</span></a>'}
   function unit(id){
     var u=U(id);if(!u){location.hash='#/';return}
     onKey=null;nav.hidden=true;nav.innerHTML='';sidebar('u:'+id);
     var at=S.last&&S.last.split('/')[0]===id?+S.last.split('/')[1]:0,lbl=S.done[id]?'Review':(S.last&&S.last.split('/')[0]===id?'Continue':'Start'),ok=okOf(u);
     paint(top((isPre(u)?'Pre-midterm · ':'Unit ')+(uix(u)+1),'#/')+'<div class="page fade"><div class="page-h hero"><div><h1 class="h1">'+u.title+'</h1><div class="bar">'+
-      (u.qs.length?'<a class="btn" href="#/g/'+id+'">Practice'+nb(u.qs.length)+'</a>':'')+'<a class="btn dark" href="#/u/'+id+'/'+(S.done[id]?0:at)+'">'+lbl+'</a></div>'+
-      (ok?'<div class="facts"><span class="fact"><span><b>'+ok+'</b>/'+u.qs.length+' right</span></span></div>':'')+
-      '<div class="also">'+((u.oe||[]).length?'<a href="#/r/'+id+'">Recall'+nb(u.oe.length)+'</a>':'')+'<a href="#" id="ureset">Reset</a></div></div>'+art(subj(u),'xl')+'</div>'+
+      (qsOf(u).length?'<a class="btn" href="#/g/'+id+'">Practice'+nb(qsOf(u).length)+'</a>':'')+'<a class="btn dark" href="#/u/'+id+'/'+(S.done[id]?0:at)+'">'+lbl+'</a></div>'+
+      (ok?'<div class="facts"><span class="fact"><span><b>'+ok+'</b>/'+qsOf(u).length+' right</span></span></div>':'')+
+      '<div class="also">'+(recallSet(id).length?'<a href="#/r/'+id+'">Recall'+nb(recallSet(id).length)+'</a>':'')+'<a href="#" id="ureset">Reset</a></div></div>'+art(subj(u),'xl')+'</div>'+
       '<h2 class="h2">Steps</h2><div class="panel">'+u.steps.map(function(s,k){var past=S.done[id]||(S.last&&S.last.split('/')[0]===id&&k<at);
         return '<a class="mrow" href="#/u/'+id+'/'+k+'"><span class="mrow-n">'+(past?ICON.check:(k+1))+'</span><span class="mrow-b"><span class="mrow-t">'+stepTitle(s,k)+'</span></span></a>'}).join('')+'</div></div>');
     document.getElementById('ureset').onclick=function(e){e.preventDefault();resetUnit(id)};
@@ -233,7 +235,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!pool.length&&!(G&&G.id===id&&G.sc===scope)){location.hash=id==='all'&&scope!=='both'?'#/g/all/both':'#/';return}
     if(!G||G.id!==id||G.sc!==scope||G.i>=G.q.length&&G.fin){
       /* unseen first, then ones you missed, then ones you got right */
-      var sc=function(q){var s=S.st[q.id];return !s?0:(s.l===0?1:2)};
+      var sc=function(q){var s=S.st[q.id];return (q.off?3:0)+(!s?0:(s.l===0?1:2))};
       G={id:id,sc:scope,q:shuffle(pool.slice()).sort(function(a,b){return sc(a)-sc(b)}),i:0,ok:0,n:0};
     }
     show();
@@ -255,7 +257,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var order=q.o.map(function(_,i){return i});if(!q.fix)shuffle(order);
     var miss=S.st[q.id]&&S.st[q.id].l===0,mixed=G.id==='all'||G.id==='missed';
     paint(top(gTitle(),back,scopeSeg()+scrBtn())+'<div class="page fade'+(window.Scratch&&scrOpen()?' wide':'')+'">'+qwrap('<div class="qhead"><div class="prog"><i style="width:'+(100*G.i/G.q.length)+'%"></i></div>'+(miss?'<span class="qbad">Missed</span>':'')+'<span class="ctr">'+(G.i+1)+'/'+G.q.length+'</span></div>'+
-      (mixed?'<div class="qmeta"><span class="tag">'+q.unit.title+'</span>'+(S.st[q.id]?'':'<span class="qnew">New</span>')+doneLine()+'</div>':'')+'<div class="q">'+q.q+'</div><div id="os">'+
+      (q.off&&!mixed?'<div class="qmeta"><span class="qopt">Optional · not on the final</span></div>':'')+(mixed?'<div class="qmeta"><span class="tag">'+q.unit.title+'</span>'+(q.off?'<span class="qopt">Optional · not on the final</span>':'')+(S.st[q.id]?'':'<span class="qnew">New</span>')+doneLine()+'</div>':'')+'<div class="q">'+q.q+'</div><div id="os">'+
       order.map(function(oi,k){return '<button class="opt" data-i="'+oi+'"><span class="k">'+(k+1)+'</span><span class="ot">'+q.o[oi]+'</span></button>'}).join('')+
       '</div><div id="why"></div><div class="bar end"><button class="btn" id="sk">Skip</button><button class="btn dark" id="nx" disabled>Next</button></div>')+'</div>');
     mountScr();
@@ -281,12 +283,12 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 
   function oeUnits(){return D.units.concat(PRE.filter(function(u){return S.done[u.id]||(S.last||'').split('/')[0]===u.id||S.oeSeen&&S.oeSeen[u.id]}))}
-  function oePool(){var a=[];oeUnits().forEach(function(u){(u.oe||[]).forEach(function(x,i){a.push({id:u.id+'~'+i,u:u,q:x[0],a:x[1]})})});return a}
+  function oePool(){var a=[];oeUnits().forEach(function(u){(u.oe||[]).forEach(function(x,i){a.push({id:u.id+'~'+i,u:u,q:x[0],a:x[1],off:x[2]==='off'})})});return a}
   function oeDue(){var now=Date.now(),seen=oeUnits().filter(function(u){return S.done[u.id]||(S.last||'').split('/')[0]===u.id}).map(function(u){return u.id});
     return oePool().filter(function(x){var r=S.oe[x.id];return r?r.t<=now:seen.indexOf(x.u.id)>=0})}
   var R=null,GAP=[0,1,3,7,16,35];
   /* Recall. mode: '' = due (spaced repetition), 'all' = every prompt in the course, or a unit id = that unit's prompts */
-  function recallSet(mode){if(!mode)return oeDue();if(mode==='all')return oePool();var u=U(mode);return u?(u.oe||[]).map(function(x,i){return {id:u.id+'~'+i,u:u,q:x[0],a:x[1]}}):[]}
+  function recallSet(mode){if(!mode)return oeDue();if(mode==='all')return oePool();var u=U(mode);return u?(u.oe||[]).map(function(x,i){return {id:u.id+'~'+i,u:u,q:x[0],a:x[1],off:x[2]==='off'}}):[]}
   function recallTitle(mode){return !mode?'Recall':mode==='all'?'Recall · all':'Recall · '+(U(mode)||{title:mode}).title}
   function recall(mode){
     mode=mode||'';onKey=null;nav.hidden=true;nav.innerHTML='';
@@ -297,7 +299,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(R.i>=R.q.length){var md=mode;paint(top(recallTitle(mode),back,tabs)+'<div class="page fade"><div class="end-state">'+ill('trophy')+'<div class="q">'+R.ok+' / '+R.q.length+' solid</div><div class="bar end"><a class="btn" href="'+back+'">Done</a><button class="btn dark" id="rag">Again</button></div></div></div>');
       document.getElementById('rag').onclick=function(){var again=R.q.map(function(x){return x});R={mode:md,q:shuffle(again),i:0,ok:0};recall(md)};return}
     var x=R.q[R.i],rec=S.oe[x.id]||{b:0},can=!!(window.studyGrade&&localStorage.getItem('ai-key'));
-    paint(top(recallTitle(mode),back,tabs+scrBtn())+'<div class="page fade'+(window.Scratch&&scrOpen()?' wide':'')+'">'+qwrap('<div class="qhead"><div class="prog"><i style="width:'+(100*R.i/R.q.length)+'%"></i></div><span class="ctr">'+(R.i+1)+'/'+R.q.length+'</span></div><span class="tag">'+x.u.title+'</span><div class="q">'+x.q+'</div>'+
+    paint(top(recallTitle(mode),back,tabs+scrBtn())+'<div class="page fade'+(window.Scratch&&scrOpen()?' wide':'')+'">'+qwrap('<div class="qhead"><div class="prog"><i style="width:'+(100*R.i/R.q.length)+'%"></i></div><span class="ctr">'+(R.i+1)+'/'+R.q.length+'</span></div><div class="qmeta"><span class="tag">'+x.u.title+'</span>'+(x.off?'<span class="qopt">Optional · not on the final</span>':'')+'</div><div class="q">'+x.q+'</div>'+
       (can?'<textarea class="ans" id="rta" rows="3" placeholder="Answer from memory"></textarea>':'')+'<div id="rres"></div><div class="why" id="ra" hidden>'+x.a+'</div>'+
       '<div class="bar end" id="rb">'+(can?'<button class="btn" id="rs2">Show answer</button><button class="btn dark" id="rck">Check</button>':'<button class="btn dark" id="rs2">Show answer</button>')+'</div>'+
       '<div class="also rask"><a href="#" id="rask">Ask about this</a></div>')+'</div>');

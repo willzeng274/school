@@ -742,3 +742,15 @@ main#app .scr svg{filter:none}
 }
 @container (max-width:380px){.scr-col:nth-child(n+4){display:none}}
 @media(max-width:600px){.qscr{height:58vh;min-height:320px}}
+/* final-exam notes on the overview */
+.exn{margin:28px 0 0;border:1px solid var(--hairline);border-radius:12px;background:rgb(252 252 252/.02)}
+.exn summary{list-style:none;cursor:pointer;padding:12px 16px;font:550 14px var(--sans);display:flex;align-items:center;gap:8px}
+.exn summary::-webkit-details-marker{display:none}
+.exn summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s;opacity:.6}
+.exn[open] summary::before{transform:rotate(45deg)}
+.exn ul{margin:0;padding:0 16px 14px 34px;font-size:14px;line-height:1.6;color:rgb(237 237 236/.85)}.exn li{margin:3px 0}
+/* optional (not on the final) content */
+.qopt{font:600 11.5px var(--sans);letter-spacing:.02em;color:#1d1405;background:#f2c45e;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.optbar{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;padding:5px 12px 5px 10px;border-radius:999px;background:rgb(242 196 94/.14);border:1px solid rgb(242 196 94/.45);color:#f2c45e;font:600 12.5px var(--sans);letter-spacing:.02em}
+.optbar::before{content:"";width:7px;height:7px;border-radius:50%;background:#f2c45e}
+.pq .optbar{margin:6px 0 10px}
