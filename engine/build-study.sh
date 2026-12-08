@@ -15,7 +15,6 @@ for c in 203 207 208 224 252; do
   for f in "$D"/*.html; do grep -q "/migrate.js" "$f" || sed -i '' 's#<head>#<head>\n<script src="/migrate.js"></script>\n<script src="/sync.js"></script>\n<script src="/ai-check.js"></script>#' "$f"; done
 done
 cp "$H/post-engine/study/index.html" "$H/post-engine/study/migrate.js" "$H/post-engine/study/sync.js" "$H/post-engine/study/ai-check.js" "$OUT/"
-cp "$H/post-engine/study/middleware.js" "$OUT/"
 python3 "$H/host-files.py"
 cat > "$OUT/vercel.json" <<'J'
 {"cleanUrls":true,"headers":[{"source":"/f/(.*)","headers":[{"key":"Cache-Control","value":"private, max-age=86400"},{"key":"X-Robots-Tag","value":"noindex"}]}],"redirects":[
