@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded',function(){
     function urow(u,i){
       var on=cur==='u:'+u.id;
       h+='<a class="si'+(on?' on':'')+'" href="#/m/'+u.id+'"><span class="si-i si-n">'+(i+1)+'</span><span class="si-t">'+u.title+'</span>'+(S.done[u.id]?'<span class="si-m">✓</span>':'')+'</a>';
-      if(on)h+='<div class="si-sub">'+u.steps.map(function(s,k){return '<a class="si'+(curStep===k?' on':'')+'" href="#/u/'+u.id+'/'+k+'"><span class="si-t">'+stepTitle(s,k)+'</span></a>'}).join('')+'<a class="si'+(curStep==='g'?' on':'')+'" href="#/g/'+u.id+'"><span class="si-t">Practice</span></a></div>';
+      if(on)h+='<div class="si-sub">'+u.steps.map(function(s,k){return '<a class="si'+(curStep===k?' on':'')+'" href="#/u/'+u.id+'/'+k+'"><span class="si-t">'+stepTitle(s,k)+'</span></a>'}).join('')+(qsOf(u).length?'<a class="si'+(curStep==='g'?' on':'')+'" href="#/g/'+u.id+'"><span class="si-t">Practice</span></a>':'')+'</div>';
     }
     D.units.forEach(urow);
     if(PRE.length){var po=preOpen()||PRE.some(function(u){return cur==='u:'+u.id});
@@ -177,7 +177,8 @@ document.addEventListener('DOMContentLoaded',function(){
     paint(top('Overview')+'<div class="page fade"><div class="page-h hero"><div><h1 class="h1">'+D.course+'</h1>'+(exl?'<div class="exl">'+exl+'</div>':'')+'</div>'+
       (window.ART?ART.hero(HERO[D.course]||'books'):'')+'</div>'+statStrip()+studyCard()+
       (D.examNotes&&D.examNotes.length?'<details class="exn"'+(localStorage.getItem('exn-'+D.course)?'':' open')+'><summary>About the final</summary><ul>'+D.examNotes.map(function(n){return '<li>'+n+'</li>'}).join('')+'</ul></details>':'')+
-      '<h2 class="h2">Units</h2><div class="panel">'+D.units.map(mrow).join('')+'</div>'+
+      (D.aids?'<div class="aids"><div class="aids-h">Exam aids</div><ul>'+D.aids.rules.map(function(n){return '<li>'+n+'</li>'}).join('')+'</ul>'+(D.aids.files.length?'<div class="aids-f">'+D.aids.files.map(function(f,i){return '<a class="aid" href="#/u/x-aids/'+i+'">'+f[0]+'<span>Open</span></a>'}).join('')+'</div>':'')+'</div>':'')+
+      '<h2 class="h2">Units</h2><div class="panel">'+D.units.filter(function(u){return !u.aid}).map(mrow).join('')+'</div>'+
       (PRE.length?'<button class="h2 h2-t'+(preOpen()?' open':'')+'" id="pre-h">Pre-midterm'+CARET+'<span class="h2-m">'+PRE.length+' units</span></button>'+(preOpen()?'<div class="panel">'+PRE.map(mrow).join('')+'</div>':''):'')+'</div>');
     var ex=app.querySelector('.exn');if(ex)ex.ontoggle=function(){localStorage.setItem('exn-'+D.course,ex.open?'':'1')};
     var ph=document.getElementById('pre-h');if(ph)ph.onclick=function(){localStorage.setItem('pre-open',preOpen()?'':'1');home()};

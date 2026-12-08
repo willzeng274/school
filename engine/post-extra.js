@@ -33,6 +33,10 @@ if(window.EXAM_INFO){
   var xtabs=function(list){return '<div class="rsw"><div class="rtabs">'+list.map(function(p,i){return '<button class="rtab'+(i?'':' on')+'" data-k="'+i+'">'+p[0]+'</button>'}).join('')+'</div>'+
     list.map(function(p,i){return '<div class="rpane" data-k="'+i+'"'+(i?' hidden':'')+'><div class="pdfv" data-crop="0" data-src="'+xenc(p[1])+'"></div></div>'}).join('')+'</div>'};
   POST.examNotes=EXAM_INFO.notes||[];
+  var AID=EXAM_INFO.aids;
+  if(AID){POST.aids={rules:AID.rules||[],files:AID.files||[]};
+    if(POST.aids.files.length)POST.units.push({id:'x-aids',title:'Exam aids',sub:'What you get in the exam room',aid:1,qs:[],oe:[],steps:POST.aids.files.map(function(f){
+      return '<h3>'+f[0]+'</h3><div class="pdfv" data-crop="0" data-src="'+xenc(f[1])+'"></div>'})});}
   (EXAM_INFO.units||[]).forEach(function(u){
     var lab=/lab/i.test(u.id);
     POST.units.push({id:u.id,title:u.title,sub:u.sub,qs:[],oe:[],steps:u.files.map(function(f){

@@ -10,6 +10,10 @@ notes:[
 'Likely no select/poll combined with cURL multi (he called that a bad idea in lecture), but not guaranteed.',
 'COVID-era finals (2020–21): written questions are similar difficulty; coding is harder but still good practice. Finals by other instructors test the same content in a slightly different style.',
 'The 16-page practice questions on LEARN don’t cover everything.'],
+aids:{rules:[
+'<b>Closed book.</b> The reference sheet below is provided, same as the midterm. Any flags or extra info is on it or in the question.',
+'Non-programmable calculator allowed.'],
+files:[['Reference sheet','ece252/lectures/referencesheet/ece252-referencesheet.pdf']]},
 units:[
 {id:'x-finals',title:'Past finals',sub:'In priority order. Save them for timed practice',files:[
  ['2024 Fall · Zarnett','Past Exams/Finals/2024 Fall - Questions.pdf','Past Exams/Finals/2024 Fall - Solutions.pdf'],

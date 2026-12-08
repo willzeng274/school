@@ -5,7 +5,9 @@ function lib(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(loa
   loading=new Promise(function(res,rej){var s=document.createElement('script');s.src=LIB+'pdf.min.js';s.onload=function(){pdfjsLib.GlobalWorkerOptions.workerSrc=LIB+'pdf.worker.min.js';res(pdfjsLib)};s.onerror=rej;document.head.appendChild(s)});return loading}
 function render(el){
   if(el.dataset.done)return;el.dataset.done=1;
-  var src=el.dataset.src;if(location.host==='127.0.0.1:8763')src=src.replace('http://127.0.0.1:8763','');el.innerHTML='<div class="pdfload">Loading…</div>';
+  var src=el.dataset.src;if(location.host==='127.0.0.1:8763')src=src.replace('http://127.0.0.1:8763','');
+  /* hosted: course files are served from /f/ behind the study-key check; the cookie carries the saved key */
+  else if(/wzeng\.dev$/.test(location.hostname)){src=src.replace('http://127.0.0.1:8763/','/f/');try{var k=localStorage.getItem('ai-key');if(k)document.cookie='sk='+encodeURIComponent(k)+';path=/f;max-age=31536000;secure;samesite=strict'}catch(e){}}el.innerHTML='<div class="pdfload">Loading…</div>';
   if(/^http:\/\/127\.0\.0\.1/.test(src))setTimeout(function(){var l=el.querySelector('.pdfload');if(l&&!el.querySelector('canvas'))l.innerHTML='Loading from your laptop…<br><span style="font-size:13px">If your browser asks to <b>access devices on your local network</b>, click Allow. Or open the <a href="http://127.0.0.1:8763/.slop/'+location.host.split('.')[0].toUpperCase()+'/site/'+location.hash+'">laptop version of this page</a>.</span>'},4000);
   lib().then(function(L){return docs[src]||(docs[src]=L.getDocument(src).promise)}).then(function(doc){
     el.innerHTML='';
@@ -22,7 +24,7 @@ function render(el){
     })(i);
   }).catch(function(){delete docs[src];el.removeAttribute('data-done');
     el.innerHTML=/127\.0\.0\.1/.test(src)?'<div class="pdfload"><b>These notes load from your laptop.</b><br>Open this page on your laptop with the study server running (<code>.slop/desk/start.sh</code>), then <a href="#" onclick="window.pdfScan();return false">try again</a>.</div>'
-      :'<div class="pdfload">Couldn\'t load the notes. <a href="'+src+'" target="_blank">Open the PDF</a></div>'});
+      :(/^\/f\//.test(src)?'<div class="pdfload"><b>Course files need your study key.</b><br>Open <b>Ask</b>, paste your key, then <a href="#" onclick="window.pdfScan();return false">try again</a>.</div>':'<div class="pdfload">Couldn\'t load the notes. <a href="'+src+'" target="_blank">Open the PDF</a></div>')});
 }
 function scan(){document.querySelectorAll('.yt:not([data-done])').forEach(function(el){el.dataset.done=1;el.onclick=function(){el.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+el.dataset.id+'?autoplay=1&rel=0'+(el.dataset.t?'&start='+el.dataset.t:'')+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'}});
   document.querySelectorAll('.pdfv:not([data-done])').forEach(function(el){if(el.offsetParent!==null)render(el)})}
