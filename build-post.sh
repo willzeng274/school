@@ -2,7 +2,7 @@
 # usage: build-post.sh 224 [deploy]
 set -e
 c=$1; E="$(dirname $0)/post-engine"; S="$(dirname $0)/ECE$c/site"
-cp "$E/post.js" "$E/post.css" "$E/post-extra.js" "$E/pdfview.js" "$E/illus.js" "$E/ai.js" "$E/scratch.js" "$S/"
+cp "$E/post.js" "$E/post.css" "$E/post-extra.js" "$E/pdfview.js" "$E/illus.js" "$E/ai.js" "$E/scratch.js" "$E/diagram.js" "$S/"
 [ -f "$E/prob$c.js" ] && cp "$E/prob$c.js" "$S/post-problems.js"
 [ -f "$E/recall/$c.js" ] && cp "$E/recall/$c.js" "$S/post-recall.js"
 if [ -f "$E/drill/post$c.js" ]; then cp "$E/drill/post$c.js" "$S/post-mcq.js"; else echo "window.MCQ_EXTRA={};" > "$S/post-mcq.js"; fi
@@ -29,6 +29,7 @@ grep -q post-mcq.js index.html || sed -i '' 's#<script defer src="post-extra.js"
 grep -q pre-units.js index.html || sed -i '' 's#<script defer src="pre-mcq.js"></script>#<script defer src="pre-mcq.js"></script>\n<script defer src="pre-units.js"></script>#' index.html
 grep -q exam-info.js index.html || sed -i '' 's#<script defer src="post-extra.js"></script>#<script defer src="exam-info.js"></script>\n<script defer src="post-extra.js"></script>#' index.html
 grep -q post-recall.js index.html || sed -i '' 's#<script defer src="post-extra.js"></script>#<script defer src="post-recall.js"></script>\n<script defer src="post-extra.js"></script>#' index.html
+grep -q diagram.js index.html || sed -i '' 's#</body>#<script defer src="diagram.js"></script>\n</body>#' index.html
 grep -q "ai.js" index.html || sed -i '' 's#</body>#<script defer src="ai.js"></script>\n</body>#' index.html
 [ -f post-problems.js ] || echo "" > post-problems.js
 [ "$2" = deploy ] && "$(dirname $0)/build-study.sh" deploy

@@ -47,6 +47,7 @@ function md(s){
   if(window.marked){html=marked.parse(x.text,{gfm:true,breaks:true});if(window.DOMPurify)html=DOMPurify.sanitize(html,{ADD_ATTR:['target']})}
   else html='<p>'+esc(x.text).replace(/\n\n+/g,'</p><p>').replace(/\n/g,'<br>')+'</p>';
   html=html.replace(/<p>\s*MATHX(\d+)X\s*<\/p>/g,function(_,n){return renderMath(x.math[+n])}).replace(/MATHX(\d+)X/g,function(_,n){return renderMath(x.math[+n])});
+  if(window.DIAGRAM)html=DIAGRAM.apply(html);
   return html.replace(/<table>/g,'<div class="tw"><table class="pt">').replace(/<\/table>/g,'</table></div>').replace(/<a /g,'<a target="_blank" rel="noopener" ');
 }
 
@@ -179,7 +180,10 @@ function setQuote(s){quote=(s||'').trim().slice(0,4000);var c=$('#ai-chip');c.hi
   c.innerHTML=quote?'<span class="ai-chip-t">'+esc(quote.length>220?quote.slice(0,220)+'…':quote)+'</span><button type="button" aria-label="Remove quote">'+I.x+'</button>':'';
   if(quote)c.querySelector('button').onclick=function(){setQuote('');inp.focus()};ctxLine()}
 window.aiAsk=function(text,prompt){setQuote(text);toggle(true);setTimeout(function(){if(prompt){inp.value=prompt;inp.oninput()}inp.focus({preventScroll:true})},80)};
-var selBtn=document.createElement('button');selBtn.className='ai-selbtn';selBtn.type='button';selBtn.innerHTML=I.chat+'<span>Ask</span>';selBtn.hidden=true;document.body.appendChild(selBtn);
+var selBtn=document.createElement('div');selBtn.className='ai-selbtn';selBtn.innerHTML='<button type="button" data-a="ex">'+I.bolt+'<span>Explain</span></button><i></i><button type="button" data-a="ask">'+I.chat+'<span>Ask</span></button>';selBtn.hidden=true;document.body.appendChild(selBtn);
+var EXPLAIN='Explain this simply and briefly: what it means, why it is true, and a tiny example if it helps.';
+/* one tap: quote the selection and send the explain prompt as soon as the chat is ready */
+window.aiExplain=function(text){setQuote(text);toggle(true);var n=0;(function go(){if(loaded&&KEY&&!busy&&window.marked)ask(EXPLAIN);else if(loaded&&!KEY)return;else if(++n<80)setTimeout(go,100)})()};
 var selText='';
 function placeSel(){var s=window.getSelection&&getSelection();if(!s||s.isCollapsed||!s.rangeCount){selBtn.hidden=true;return}
   var t=String(s).trim(),node=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement),app=document.getElementById('app');
@@ -196,7 +200,7 @@ document.addEventListener('touchend',function(){setTimeout(placeSel,250)});
 document.addEventListener('selectionchange',function(){var s=getSelection();if(!s||s.isCollapsed)selBtn.hidden=true});
 addEventListener('scroll',function(){selBtn.hidden=true},true);
 selBtn.addEventListener('mousedown',function(e){e.preventDefault()});
-selBtn.onclick=function(){selBtn.hidden=true;var t=selText;getSelection().removeAllRanges();aiAsk(t)};
+selBtn.onclick=function(e){var b=e.target.closest('button');if(!b)return;selBtn.hidden=true;var t=selText;getSelection().removeAllRanges();if(b.dataset.a==='ex')aiExplain(t);else aiAsk(t)};
 $('#ai-form').onsubmit=function(e){e.preventDefault();if(busy){stop();return}var q=inp.value;inp.value='';inp.style.height='';ask(q)};
 inp.onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ai-form').requestSubmit()}};
 inp.oninput=function(){inp.style.height='';inp.style.height=Math.min(inp.scrollHeight,160)+'px'};

@@ -53,6 +53,7 @@ var ICON={
   x:ic('<circle cx="8" cy="8" r="5.5"/><path d="M6 6l4 4M10 6l-4 4"/>'),
   doc:ic('<path d="M4.5 2.5h5l2 2v9h-7z"/><path d="M6.5 7h3M6.5 9.5h3"/>'),
   trash:ic('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5"/>'),
+  play:ic('<path d="M5 3.5v9l7.5-4.5z"/>'),
   check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),
   menu:ic('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>'),
   panel:ic('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6.5 3v10"/>')
@@ -122,6 +123,8 @@ document.addEventListener('DOMContentLoaded',function(){
     function si(href,i,t,m,on){return '<a class="si'+(on?' on':'')+'" href="'+href+'"><span class="si-i">'+i+'</span><span class="si-t">'+t+'</span>'+(m?'<span class="si-m">'+m+'</span>':'')+'</a>'}
     var h='<div class="side-top">'+switcher()+'<button class="side-col" id="sc" aria-label="Hide sidebar" title="Hide sidebar">'+ICON.panel+'</button></div><nav class="side-nav">'+
       si('#/',ICON.dash,'Overview','',cur==='home')+
+      si('#/study',ICON.play,'Study',(function(){try{return dueItems().length||''}catch(e){return ''}})(),cur==='study')+
+      '<div class="sh">Practice by type</div>'+
       si('#/g/all/'+curScope(),ICON.list,'Practice','',cur==='g:all')+
       (oePool().length?si('#/r',ICON.redo,'Recall',due||'',cur==='r'):'')+
       (mi?si('#/g/missed',ICON.x,'Missed',mi,cur==='g:missed'):'')+
@@ -166,16 +169,13 @@ document.addEventListener('DOMContentLoaded',function(){
     return S.last&&U(S.last.split('/')[0])&&!S.done[S.last.split('/')[0]]?S.last:nxt.id+'/0'}
 
   function home(){
-    onKey=null;nav.hidden=true;nav.innerHTML='';sidebar('home');
+    onKey=null;nav.hidden=true;nav.innerHTML='';sidebar('home');MROWST=null;
     var tot=allQs().length,dn=D.units.filter(function(u){return S.done[u.id]}).length,dl=days(),cont=contHref(),cu=U(cont.split('/')[0]);
     var due=oePool().length?oeDue().length:0,mi=missed().length;
     var ex=EXAM[D.course]?new Date(EXAM[D.course]+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
-    paint(top('Overview')+'<div class="page fade"><div class="page-h hero"><div><h1 class="h1">'+D.course+'</h1><div class="facts">'+
-      (ex?'<span class="fact">'+ex+'</span>':'')+(dl!=null&&dl>=0?'<span class="fact"><span><b>'+dl+'</b> days</span></span>':'')+
-      '<span class="fact"><span class="fbar"><i style="width:'+Math.round(100*dn/D.units.length)+'%"></i></span><b>'+dn+'</b>/'+D.units.length+' units</span></div></div>'+
-      (window.ART?ART.hero(HERO[D.course]||'books'):'')+'</div>'+
-      '<a class="next" href="#/u/'+cont+'">'+art(subj(cu),'lg')+'<span class="next-b"><span class="next-t">'+cu.title+'</span></span><span class="btn dark">'+(S.last?'Continue':'Start')+'</span></a>'+
-      '<div class="also"><a href="#/g/all/'+curScope()+'">Practice'+nb(unseen(scopeQs(curScope())))+'</a>'+(due?'<a href="#/r">Recall'+nb(due)+'</a>':(oePool().length?'<a href="#/r/all">Recall all'+nb(oePool().length)+'</a>':''))+(mi?'<a href="#/g/missed">Missed'+nb(mi)+'</a>':'')+'</div>'+
+    var exl=EXAM[D.course]?'Final exam · '+new Date(EXAM[D.course]+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+(EXAMAT[D.course]?', '+EXAMAT[D.course]:''):'';
+    paint(top('Overview')+'<div class="page fade"><div class="page-h hero"><div><h1 class="h1">'+D.course+'</h1>'+(exl?'<div class="exl">'+exl+'</div>':'')+'</div>'+
+      (window.ART?ART.hero(HERO[D.course]||'books'):'')+'</div>'+statStrip()+studyCard()+
       (D.examNotes&&D.examNotes.length?'<details class="exn"'+(localStorage.getItem('exn-'+D.course)?'':' open')+'><summary>About the final</summary><ul>'+D.examNotes.map(function(n){return '<li>'+n+'</li>'}).join('')+'</ul></details>':'')+
       '<h2 class="h2">Units</h2><div class="panel">'+D.units.map(mrow).join('')+'</div>'+
       (PRE.length?'<button class="h2 h2-t'+(preOpen()?' open':'')+'" id="pre-h">Pre-midterm'+CARET+'<span class="h2-m">'+PRE.length+' units</span></button>'+(preOpen()?'<div class="panel">'+PRE.map(mrow).join('')+'</div>':''):'')+'</div>');
@@ -184,8 +184,9 @@ document.addEventListener('DOMContentLoaded',function(){
     tex(app);
   }
 
-  function mrow(u){var n=qsOf(u).length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:'');
-    return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+'</span>'+(u.sub&&isPre(u)?'<span class="mrow-s">'+u.sub+'</span>':'')+'</span><span class="mrow-c">'+tr+'</span></a>'}
+  function mrow(u){var n=qsOf(u).length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:''),st=(MROWST||(MROWST=stats()))[u.id];
+    return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+'</span>'+(u.sub&&isPre(u)?'<span class="mrow-s">'+u.sub+'</span>':'')+'</span><span class="mrow-c">'+tr+'</span>'+(/^x-|^p-mid/.test(u.id)?'':meter(pOf(st),st&&st.w>=1))+'</a>'}
+  var MROWST=null;
   function unit(id){
     var u=U(id);if(!u){location.hash='#/';return}
     onKey=null;nav.hidden=true;nav.innerHTML='';sidebar('u:'+id);
@@ -200,6 +201,12 @@ document.addEventListener('DOMContentLoaded',function(){
     tex(app);
   }
 
+  /* interactive bits inside a lesson step: walkthrough "Next" buttons and inline checks */
+  function wireStep(){
+    [].forEach.call(app.querySelectorAll('.wnext'),function(b){b.textContent='Next';b.onclick=function(){var n=b.parentNode.querySelector('.ws[hidden]');if(n){n.hidden=false;tex(n)}if(!b.parentNode.querySelector('.ws[hidden]'))b.remove()}});
+    [].forEach.call(app.querySelectorAll('.chk'),function(c){var a=+c.dataset.a,dn=false;[].forEach.call(c.querySelectorAll('.copt'),function(b){b.onclick=function(){if(dn)return;dn=true;var i=+b.dataset.i;
+      [].forEach.call(c.querySelectorAll('.copt'),function(x){if(+x.dataset.i===a)x.classList.add('right');else if(x===b)x.classList.add('wrong')});c.querySelector('.cw').hidden=false}})});
+  }
   function learn(id,k){
     var u=U(id);if(!u){location.hash='#/';return}
     k=Math.max(0,Math.min(+k||0,u.steps.length-1));
@@ -208,9 +215,7 @@ document.addEventListener('DOMContentLoaded',function(){
       if(e.key==='ArrowRight'){var n=nav.querySelector('.dark');if(n)location.hash=n.getAttribute('href')}
       if(e.key==='ArrowLeft'){location.hash=nav.querySelector('a').getAttribute('href')}};
     paint(top(u.title,'#/m/'+id,'<span class="meta">'+(k+1)+'/'+u.steps.length+'</span>')+'<div class="page read fade"><div class="steps">'+u.steps.map(function(_,i){return '<a href="#/u/'+id+'/'+i+'" class="'+(i<k?'past':i===k?'on':'')+'" aria-label="Step '+(i+1)+'"></a>'}).join('')+'</div><div class="step">'+u.steps[k]+'</div></div>');
-    [].forEach.call(app.querySelectorAll('.wnext'),function(b){b.textContent='Next';b.onclick=function(){var n=b.parentNode.querySelector('.ws[hidden]');if(n){n.hidden=false;tex(n)}if(!b.parentNode.querySelector('.ws[hidden]'))b.remove()}});
-    [].forEach.call(app.querySelectorAll('.chk'),function(c){var a=+c.dataset.a,dn=false;[].forEach.call(c.querySelectorAll('.copt'),function(b){b.onclick=function(){if(dn)return;dn=true;var i=+b.dataset.i;
-      [].forEach.call(c.querySelectorAll('.copt'),function(x){if(+x.dataset.i===a)x.classList.add('right');else if(x===b)x.classList.add('wrong')});c.querySelector('.cw').hidden=false}})});
+    wireStep();
     S.last=id+'/'+k;save();
     if(k===u.steps.length-1){S.done[id]=1;save()}
     nav.hidden=false;
@@ -265,7 +270,7 @@ document.addEventListener('DOMContentLoaded',function(){
     function pick(oi){
       if(done)return;done=true;var ok=oi===q.a;
       btns.forEach(function(b){var i=+b.dataset.i;if(i===q.a)b.classList.add('right');else if(i===oi)b.classList.add('wrong')});
-      var s=S.st[q.id]||{r:0,w:0};s.l=ok?1:0;ok?s.r++:s.w++;S.st[q.id]=s;save();
+      var s=S.st[q.id]||{r:0,w:0};s.l=ok?1:0;ok?s.r++:s.w++;S.st[q.id]=s;if(!q.re&&window.__srHook)__srHook(q.id,ok?1:0);save();
       var pd=app.querySelector('.qmeta .pdone');if(pd)pd.outerHTML=doneLine();var nw=app.querySelector('.qnew');if(nw)nw.remove();
       G.n++;if(ok)G.ok++;else if(!q.re){var c={};for(var k in q)c[k]=q[k];c.re=1;G.q.push(c)}
       document.getElementById('os').classList.add('answered');
@@ -304,7 +309,7 @@ document.addEventListener('DOMContentLoaded',function(){
       '<div class="bar end" id="rb">'+(can?'<button class="btn" id="rs2">Show answer</button><button class="btn dark" id="rck">Check</button>':'<button class="btn dark" id="rs2">Show answer</button>')+'</div>'+
       '<div class="also rask"><a href="#" id="rask">Ask about this</a></div>')+'</div>');
     mountScr();
-    function grade(ok){if(ok){var b=Math.min(rec.b+1,GAP.length-1);S.oe[x.id]={b:b,t:Date.now()+GAP[b]*864e5};R.ok++}else S.oe[x.id]={b:0,t:Date.now()};save();R.i++;recall(mode)}
+    function grade(ok){if(window.__srHook)__srHook(x.id,ok?1:0);if(ok){var b=Math.min(rec.b+1,GAP.length-1);S.oe[x.id]={b:b,t:Date.now()+GAP[b]*864e5};R.ok++}else S.oe[x.id]={b:0,t:Date.now()};save();R.i++;recall(mode)}
     function reveal(suggest){document.getElementById('ra').hidden=false;
       document.getElementById('rb').innerHTML='<button class="btn'+(suggest===0?' dark':'')+'" id="rn">Not yet</button><button class="btn'+(suggest===0?'':' dark')+'" id="ry">Got it</button>';
       document.getElementById('rn').onclick=function(){grade(false)};document.getElementById('ry').onclick=function(){grade(true)};
@@ -324,10 +329,163 @@ document.addEventListener('DOMContentLoaded',function(){
   function resetUnit(id){var u=U(id);if(!u||!confirm('Reset '+u.title+'? This clears its practice results and recall schedule.'))return;
     qsOf(u).forEach(function(q){delete S.st[q.id]});(u.oe||[]).forEach(function(_,i){delete S.oe[id+'~'+i]});delete S.done[id];
     if((S.last||'').split('/')[0]===id)delete S.last;if(G&&G.id===id)G=null;if(R&&R.mode===id)R=null;save();unit(id)}
+  /* ================= Study: one adaptive mode =================
+     Catalog of everything studyable (units to read, MCQs, recall cards), spaced repetition per item (S.sr),
+     a decaying mastery log (S.ev), a daily plan that paces unread units before the exam (S.plan),
+     and ~25-minute sessions (S.ss) that mix reviews, new units, weak spots and practice. */
+  var DAY=864e5,SGAPS=[0.6,1,3,7,15,30],KF={mcq:1,card:0.45},EST={mcq:1.3,card:0.7};
+  var EXAMAT={'ECE 252':'7:30 p.m.','ECE 208':'4:00 p.m.','ECE 203':'9:00 a.m.','ECE 207':'9:00 a.m.','ECE 224':'9:00 a.m.'};
+  var WHY={new:['New','#62b2ff'],due:['Review','#e5b567'],weak:['Weak spot','var(--destructive)'],mix:['Practice','var(--muted-fg)'],retry:['Try again','#e5b567'],module:['Unit check','var(--success)'],refresh:['Refresher','var(--destructive)']};
+  function examT(){var d=EXAM[D.course];return d?new Date(d+'T09:00:00').getTime():Date.now()+30*DAY}
+  function dayKey(){var d=new Date(Date.now()-4*36e5);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+  function studyDays(){var n=new Date(Date.now()-4*36e5);n.setHours(0,0,0,0);var d=EXAM[D.course];if(!d)return 14;return Math.max(1,Math.round((new Date(d+'T00:00:00')-n)/DAY))}
+  function LES(){return D.units.filter(function(u){return !/^x-/.test(u.id)&&u.steps&&u.steps.length})}
+  var CAT=null;
+  function catalog(){if(CAT)return CAT;CAT={list:[],by:{}};
+    function put(it){if(CAT.by[it.id])return;CAT.list.push(it);CAT.by[it.id]=it}
+    LES().forEach(function(u){
+      put({id:'L:'+u.id,kind:'lesson',mod:u.id,les:u.id,est:Math.max(2,u.steps.length*0.9),u:u});
+      qsOf(u).forEach(function(q){if(!q.off)put({id:q.id,kind:'mcq',mod:u.id,les:u.id,est:EST.mcq,q:q,u:u,dep:/^(Same|In the same|For the same|With the same|Using the same)\b/.test(clean(q.q))})});
+      (u.oe||[]).forEach(function(x,i){if(x[2]!=='off')put({id:u.id+'~'+i,kind:'card',mod:u.id,les:u.id,est:EST.card,c:x,u:u})})});
+    PRE.forEach(function(u){
+      qsOf(u).forEach(function(q){if(!q.off)put({id:q.id,kind:'mcq',mod:u.id,les:null,pre:1,est:EST.mcq,q:q,u:u})});
+      (u.oe||[]).forEach(function(x,i){if(x[2]!=='off')put({id:u.id+'~'+i,kind:'card',mod:u.id,les:null,pre:1,est:EST.card,c:x,u:u})})});
+    return CAT}
+  function isOpen(it){return it.kind!=='lesson'&&(it.pre||!!S.done[it.les])}
+  /* one-time migration: seed the schedule from Practice results and Recall schedules */
+  function srInit(){if(S.srv)return;S.sr=S.sr||{};var now=Date.now();
+    catalog().list.forEach(function(it){if(S.sr[it.id])return;
+      if(it.kind==='mcq'&&S.st[it.id]){var s=S.st[it.id];S.sr[it.id]=s.l===0?{b:0,d:now,a:now,n:(s.r||0)+(s.w||0),w:s.w||1}:{b:1,d:now+DAY*(0.5+Math.random()),a:now,n:(s.r||0)+(s.w||0),w:s.w||0}}
+      if(it.kind==='card'&&S.oe[it.id]){var o=S.oe[it.id];S.sr[it.id]={b:Math.min(o.b||0,5),d:o.t||now,a:now,n:1,w:0}}});
+    S.srv=1;S.ev=S.ev||[];save()}
+  function srRecord(id,ok,mod){S.sr=S.sr||{};S.ev=S.ev||[];var now=Date.now(),r=S.sr[id]||{b:0,n:0,w:0};r.n++;r.a=now;
+    if(ok>=1)r.b=Math.min(r.b+1,SGAPS.length-1);else if(ok<=0){r.b=0;r.w++}
+    var gap=ok<=0?SGAPS[0]:ok<1?1:SGAPS[r.b],left=(examT()-now)/DAY;if(left>1.5)gap=Math.min(gap,Math.max(1,left*0.5));
+    r.d=now+gap*DAY*(0.9+Math.random()*0.2);S.sr[id]=r;S.ev.push([now,mod||'?',ok]);if(S.ev.length>4000)S.ev=S.ev.slice(-3000)}
+  /* hooks used by Practice and Recall so every mode stays in sync */
+  window.__srHook=function(id,ok){srInit();var it=catalog().by[id];if(it)srRecord(id,ok,it.mod)};
+  function stats(){var now=Date.now(),M={};(S.ev||[]).forEach(function(e){var w=Math.pow(0.5,(now-e[0])/DAY/6),o=M[e[1]]||(M[e[1]]={s:0,w:0});o.s+=w*e[2];o.w+=w});return M}
+  function pOf(o){return o?(1+o.s)/(2+o.w):0.5}
+  function dueItems(now){now=now||Date.now();return catalog().list.filter(function(it){var r=(S.sr||{})[it.id];return r&&r.d<=now&&isOpen(it)&&!it.dep})}
+  function plan(){var k=dayKey();if(!S.plan||S.plan.day!==k){srInit();var left=LES().filter(function(u){return !S.done[u.id]}).length,sd=studyDays(),res=sd>6?2:sd>3?1:0;
+      S.plan={day:k,left0:left,rev0:dueItems().length,quota:Math.ceil(left/Math.max(1,sd-res)),tt:0};save()}return S.plan}
+  function readToday(){var p=plan();return Math.max(0,p.left0-LES().filter(function(u){return !S.done[u.id]}).length)}
+  function timeLeft(){var c=catalog(),sd=studyDays(),rpi=sd<=3?1:sd<=8?2:3,t=0;
+    LES().forEach(function(u){if(!S.done[u.id])t+=u.steps.length*0.9+qsOf(u).length*1.3});
+    c.list.forEach(function(it){if(it.kind!=='mcq')return;var r=(S.sr||{})[it.id];if(it.pre&&!S.st[it.id]&&!r)t+=1.3;t+=Math.max(0,rpi-Math.max(0,(r?r.b:0)-1))*0.8});
+    return t}
+  function fmtT(m){if(m<60)return Math.max(1,Math.round(m))+' min';var h=Math.round(m/30)/2;return (h%1?h.toFixed(1):h)+' h'}
+  function readiness(){var M=stats(),mods=LES().concat(PRE),s=0;mods.forEach(function(u){s+=(isPre(u)||S.done[u.id]?1:0)*pOf(M[u.id])});return mods.length?s/mods.length:0}
+  function meter(p,show){return '<span class="smeter'+(show?'':' off')+'">'+(show?'<i style="width:'+Math.round(100*p)+'%;background:'+(p<0.5?'var(--destructive)':p<0.75?'#e5b567':'var(--success)')+'"></i>':'')+'</span>'}
+
+  function buildSession(){srInit();var p=plan(),c=catalog(),M=stats(),now=Date.now(),B=25,q=[],used={},t=0;
+    function mast(it){var o=M[it.mod];return pOf(o)}
+    function ev(it){var o=M[it.mod];return o?o.w:0}
+    function add(it,why,extra){var e={id:it.id,why:why};for(var k in extra||{})e[k]=extra[k];q.push(e);used[it.id]=1;t+=it.est}
+    function chain(it,why){add(it,why);if(it.kind!=='mcq'||it.dep)return;var after=c.list.slice(c.list.indexOf(it)+1);
+      for(var j=0;j<after.length&&after[j].dep&&after[j].mod===it.mod;j++){var r=(S.sr||{})[after[j].id];if(!used[after[j].id]&&(!r||r.d<=now))add(after[j],why)}}
+    var D_=dueItems(now).sort(function(a,b){var ra=S.sr[a.id],rb=S.sr[b.id];return ra.b-rb.b||mast(a)-mast(b)||ra.d-rb.d});
+    var unread=LES().filter(function(u){return !S.done[u.id]}),qLeft=p.quota-readToday(),newOK=unread.length&&qLeft>0;
+    while(D_.length&&t<(newOK?0.3:0.8)*B){var it=D_.shift();if(!used[it.id])chain(it,mast(it)<0.5&&ev(it)>=1?'weak':'due')}
+    var nl=0;for(var i=0;i<unread.length&&nl<2&&nl<qLeft&&t<B;i++){var u=unread[i];
+      add(c.by['L:'+u.id],'new',{k:(S.last||'').split('/')[0]===u.id?+S.last.split('/')[1]||0:0});
+      c.list.forEach(function(it){if(it.kind==='mcq'&&it.les===u.id&&!used[it.id])add(it,'new')});
+      var other=D_.filter(function(x){return x.mod!==u.id&&!used[x.id]})[0];if(other)chain(other,'due');nl++}
+    while(D_.length&&t<B){var d2=D_.shift();if(!used[d2.id])chain(d2,mast(d2)<0.5&&ev(d2)>=1?'weak':'due')}
+    if(t<B-6){var rf=S.rf||{},cand=LES().filter(function(u){var o=M[u.id];return S.done[u.id]&&o&&o.w>=1.5&&pOf(o)<0.45&&!(rf[u.id]>now-3*DAY)})
+        .sort(function(a,b){return pOf(M[a.id])-pOf(M[b.id])})[0];
+      if(cand){add(c.by['L:'+cand.id],'refresh',{k:0});c.list.filter(function(it){return it.kind==='mcq'&&it.les===cand.id&&!used[it.id]&&!it.dep}).slice(0,2).forEach(function(it){add(it,'refresh')})}}
+    var pool=c.list.filter(function(it){return isOpen(it)&&!used[it.id]&&!it.dep}),kw={},mw={};
+    while(t<B&&pool.length){var tot=0,ws=pool.map(function(it){var r=(S.sr||{})[it.id],m=mast(it),fr=!r?1.5:r.d<=now?1:Math.max(0.05,0.6-(r.d-now)/DAY/10);
+        var w=(0.2+1-m)*(KF[it.kind]||0.5)*fr*(kw[it.kind]||1)*(mw[it.mod]||1);tot+=w;return w});
+      var x=Math.random()*tot,j=0;while(j<ws.length-1&&(x-=ws[j])>0)j++;var pk=pool.splice(j,1)[0];
+      chain(pk,mast(pk)<0.5&&ev(pk)>=1?'weak':'mix');kw[pk.kind]=(kw[pk.kind]||1)*0.75;mw[pk.mod]=(mw[pk.mod]||1)*0.6}
+    S.ss={day:dayKey(),t0:now,q:q,i:0,n:0,ok:0,log:[]};save()}
+  function sessionLive(){var s=S.ss;return s&&s.day===dayKey()&&Date.now()-s.t0<12*36e5&&s.i<s.q.length}
+  function tagLine(e,it){var w=WHY[e.why]||WHY.mix;return '<div class="stag"><i style="background:'+w[1]+'"></i>'+w[0]+'<span>·</span>'+(it.u?it.u.title:'')+'</div>'}
+  var T0=0;
+  function advance(res){var s=S.ss,e=s.q[s.i],it=catalog().by[e.id];
+    if(res!=null&&it){if(!e.retry){srRecord(it.id,res,it.mod);s.n++;s.ok+=res;s.log.push([it.mod,res])}
+      if(it.kind==='mcq'){var st=S.st[it.id]||{r:0,w:0};if(!e.retry){st.l=res>=1?1:0;res>=1?st.r++:st.w++;S.st[it.id]=st}}
+      if(it.kind==='card'&&!e.retry){var r=S.sr[it.id];S.oe[it.id]={b:r.b,t:r.d}}}
+    var p=plan();p.tt=(p.tt||0)+Math.min((Date.now()-T0)/6e4,6);s.i++;save();study()}
+  function study(fresh){
+    if(fresh){buildSession();history.replaceState(null,'','#/study')}
+    else if(!S.ss||S.ss.day!==dayKey()||Date.now()-S.ss.t0>12*36e5)buildSession();
+    var s=S.ss;if(s.i>=s.q.length)return studyEnd();var e=s.q[s.i];var it=catalog().by[e.id];if(!it){s.i++;save();return study()}
+    T0=Date.now();onKey=null;nav.hidden=true;nav.innerHTML='';sidebar('study');
+    var bar=it.kind==='lesson'?'':'<div class="qhead"><div class="prog"><i style="width:'+(100*s.i/s.q.length)+'%"></i></div><span class="ctr">'+(s.i+1)+'/'+s.q.length+'</span></div>';
+    if(it.kind==='lesson')return sLesson(e,it);
+    if(it.kind==='mcq')return sMcq(e,it,bar);
+    return sCard(e,it,bar)}
+  function sLesson(e,it){var u=it.u,k=Math.max(0,Math.min(e.k||0,u.steps.length-1)),last=k===u.steps.length-1;
+    paint(top('Study','#/','<span class="meta">'+(k+1)+'/'+u.steps.length+'</span>')+'<div class="page read fade">'+tagLine(e,it)+'<h1 class="slh">'+u.title+'</h1><div class="sls">Unit '+(D.units.indexOf(u)+1)+(u.sub?' · '+u.sub:'')+'</div><div class="steps">'+u.steps.map(function(_,i){return '<a href="#" data-k="'+i+'" class="'+(i<k?'past':i===k?'on':'')+'" aria-label="Step '+(i+1)+'"></a>'}).join('')+'</div><div class="step">'+u.steps[k]+'</div></div>');
+    wireStep();S.last=u.id+'/'+k;if(last){S.done[u.id]=1;if(e.why==='refresh'){S.rf=S.rf||{};S.rf[u.id]=Date.now()}}save();
+    function go(n){e.k=n;save();sLesson(e,it);window.scrollTo(0,0)}
+    [].forEach.call(app.querySelectorAll('.steps a'),function(a){a.onclick=function(ev){ev.preventDefault();go(+a.dataset.k)}});
+    nav.hidden=false;nav.innerHTML=(k?'<button class="btn" id="sb">Back</button>':'')+'<button class="btn dark" id="sn">'+(last?'Practice →':'Next')+'</button>';
+    if(k)document.getElementById('sb').onclick=function(){go(k-1)};
+    document.getElementById('sn').onclick=function(){if(last){nav.hidden=true;advance(null)}else go(k+1)};
+    onKey=function(ev){if(ev.key==='ArrowRight'){ev.preventDefault();last?(nav.hidden=true,advance(null)):go(k+1)}if(ev.key==='ArrowLeft'&&k){ev.preventDefault();go(k-1)}};
+    tex(app);window.scrollTo(0,0)}
+  function sMcq(e,it,bar){var q=it.q,order=q.o.map(function(_,i){return i});if(!q.fix)shuffle(order);
+    var root=null;if(it.dep){var L=catalog().list,ix=L.indexOf(it);for(var j=ix-1;j>=0;j--){if(L[j].mod!==it.mod)break;if(L[j].kind==='mcq'&&!L[j].dep){root=L[j];break}}}
+    paint(top('Study','#/',scrBtn())+'<div class="page fade'+(window.Scratch&&scrOpen()?' wide':'')+'">'+qwrap(bar+tagLine(e,it)+(q.off?'<div class="qmeta"><span class="qopt">Optional · not on the final</span></div>':'')+
+      (root?'<div class="bldon"><span>Builds on</span>'+root.q.q+'</div>':'')+'<div class="q">'+q.q+'</div><div id="os">'+
+      order.map(function(oi,k){return '<button class="opt" data-i="'+oi+'"><span class="k">'+(k+1)+'</span><span class="ot">'+q.o[oi]+'</span></button>'}).join('')+
+      '</div><div id="why"></div><div class="bar end"><button class="btn sk" id="sk">Skip</button><button class="btn dark" id="nx" disabled>Next</button></div>')+'</div>');
+    mountScr();var done=false,res=null,btns=[].slice.call(app.querySelectorAll('.opt'));
+    function pick(oi){if(done)return;done=true;var ok=oi===q.a;res=ok?1:0;document.getElementById('os').classList.add('answered');
+      btns.forEach(function(b){var i=+b.dataset.i;if(i===q.a)b.classList.add('right');else if(i===oi)b.classList.add('wrong')});
+      if(!ok&&!e.retry){var s=S.ss;s.q.splice(Math.min(s.i+5,s.q.length),0,{id:e.id,why:'retry',retry:1});save()}
+      var w=document.getElementById('why');w.innerHTML='<div class="sol '+(ok?'ok':'bad')+'"><div class="sol-h"><span class="sol-i">'+(ok?'✓':'✕')+'</span>'+(ok?'Correct':'Not quite')+(!ok&&!e.retry?'<span class="sol-back">Comes back in a few minutes</span>':'')+'</div>'+
+        (ok?'':'<div class="sol-a"><span class="sol-l">Answer</span><span class="sol-v">'+q.o[q.a]+'</span></div>')+(q.w?'<div class="sol-w">'+q.w+'</div>':'')+
+        '<div class="sol-f">'+(window.aiAsk?'<a href="#" id="sol-ask">Ask the tutor</a>':'')+'<span class="sol-k">Enter for next</span></div></div>';
+      var sa=document.getElementById('sol-ask');if(sa)sa.onclick=function(ev){ev.preventDefault();aiAsk('Question: '+clean(q.q)+'\nOptions: '+q.o.map(function(x,i){return (i+1)+') '+clean(x)}).join(' | ')+'\nI picked: '+clean(q.o[oi])+'\nCorrect: '+clean(q.o[q.a]),ok?'Explain briefly why that answer is correct and why the others are wrong':'Explain briefly why the correct answer is right and what was wrong with my pick')};
+      tex(w);var nx=document.getElementById('nx');nx.disabled=false;nx.focus({preventScroll:true})}
+    btns.forEach(function(b){b.onclick=function(){pick(+b.dataset.i)}});
+    document.getElementById('nx').onclick=function(){advance(res)};document.getElementById('sk').onclick=function(){advance(done?res:null)};
+    onKey=function(ev){var n=+ev.key;if(n>=1&&n<=btns.length&&!done){ev.preventDefault();pick(+btns[n-1].dataset.i)}else if((ev.key==='Enter'||ev.key==='ArrowRight')&&done){ev.preventDefault();advance(res)}};
+    tex(app)}
+  function sCard(e,it,bar){var x=it.c;
+    paint(top('Study','#/',scrBtn())+'<div class="page fade'+(window.Scratch&&scrOpen()?' wide':'')+'">'+qwrap(bar+tagLine(e,it)+'<div class="q">'+x[0]+'</div><div class="shint">Answer it in your head (or on the scratch pad), then check.</div><div class="why" id="ra" hidden>'+x[1]+'</div>'+
+      '<div class="bar end" id="rb"><button class="btn sk" id="sk">Skip</button><button class="btn dark" id="rs">Show answer</button></div><div class="also rask"><a href="#" id="rask">Ask about this</a></div>')+'</div>');
+    mountScr();
+    function reveal(){document.getElementById('ra').hidden=false;tex(document.getElementById('ra'));
+      document.getElementById('rb').innerHTML='<button class="btn" id="rn">Didn’t know</button><button class="btn dark" id="ry">Knew it</button>';
+      document.getElementById('rn').onclick=function(){advance(0)};document.getElementById('ry').onclick=function(){advance(1)};
+      onKey=function(ev){if(ev.key==='1'){ev.preventDefault();advance(0)}if(ev.key==='2'||ev.key==='Enter'){ev.preventDefault();advance(1)}}}
+    document.getElementById('rs').onclick=reveal;document.getElementById('sk').onclick=function(){advance(null)};
+    document.getElementById('rask').onclick=function(ev){ev.preventDefault();if(window.aiAsk)aiAsk('Recall question: '+clean(x[0])+(document.getElementById('ra').hidden?'':'\nModel answer: '+clean(x[1])))};
+    onKey=function(ev){if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();reveal()}};tex(app)}
+  function studyEnd(){var s=S.ss,p=plan(),M=stats();onKey=null;nav.hidden=true;nav.innerHTML='';sidebar('study');
+    var by={};(s.log||[]).forEach(function(l){var o=by[l[0]]||(by[l[0]]={n:0,ok:0});o.n++;o.ok+=l[1]});
+    var mods=Object.keys(by).sort(function(a,b){return pOf(M[a])-pOf(M[b])}).slice(0,5);
+    var half=function(v){return v%1?(Math.floor(v)?Math.floor(v):'')+'½':v};
+    paint(top('Study','#/')+'<div class="page fade"><div class="end-state">'+ill(s.n&&s.ok===s.n?'trophy':'books')+'<div class="q">'+half(s.ok)+' / '+s.n+' right first try</div><div class="send">'+todayLine()+'</div>'+
+      (mods.length?'<div class="panel sendp">'+mods.map(function(m){var u=U(m)||{title:m},o=by[m];return '<div class="mrow"><span class="mrow-b"><span class="mrow-t">'+u.title+'</span><span class="mrow-s">'+half(o.ok)+' of '+o.n+' right this session</span></span>'+meter(pOf(M[m]),true)+'</div>'}).join('')+'</div>':'')+
+      '<div class="bar end"><a class="btn" href="#/">Done for now</a><button class="btn dark" id="kg">Keep going</button></div></div></div>');
+    function more(){study(true)}document.getElementById('kg').onclick=more;onKey=function(ev){if(ev.key==='Enter'){ev.preventDefault();more()}}}
+  function todayLine(){var p=plan(),rd=readToday(),dn=dueItems().length,left=Math.max(0,timeLeft()/studyDays()-(p.tt||0));
+    if(rd>=p.quota&&!dn)return 'Today’s plan is done. More sessions go after your weak spots.';
+    return 'Today: '+rd+' of '+p.quota+' units · '+dn+' reviews due · about '+fmtT(left)+' left'}
+  function studyCard(){var p=plan(),rd=readToday(),dn=dueItems().length,live=sessionLive(),unread=LES().filter(function(u){return !S.done[u.id]});
+    var doneToday=rd>=p.quota&&!dn,left=Math.max(0,timeLeft()/studyDays()-(p.tt||0));
+    var title=doneToday?'Extra practice on your weak spots':(rd<p.quota&&unread[0]?'Next unit: '+unread[0].title:'Next up: Reviews');
+    var prog=Math.min(1,(rd+Math.max(0,p.rev0-dn))/Math.max(1,p.quota+p.rev0));
+    return '<a class="next scard" href="'+(live?'#/study':'#/study/new')+'">'+art(subj(unread[0]||LES()[0]||D.units[0]),'lg')+'<span class="next-b"><span class="sk-k">'+(doneToday?'Today’s plan is done':'Today · '+rd+' of '+p.quota+' units · '+dn+' reviews due')+'</span>'+
+      '<span class="next-t">'+title+'</span><span class="sk-m">'+(doneToday?'Optional. Everything due is reviewed.':'About '+fmtT(left)+' left today')+'</span><span class="sk-bar"><i style="width:'+Math.round(prog*100)+'%"></i></span></span>'+
+      '<span class="btn dark">'+(live?'Continue':doneToday?'Keep going':'Study')+'</span></a>'}
+  function statStrip(){var d=days(),L=LES(),dn=L.filter(function(u){return S.done[u.id]}).length,tl=timeLeft(),rd=readiness();
+    return '<div class="sstrip"><div><b>'+(d!=null?Math.max(0,d):'–')+'</b><span>days left</span></div>'+
+      '<div><b>'+dn+'<small>/'+L.length+'</small></b><span>units read</span><i class="sbar"><i style="width:'+Math.round(100*dn/Math.max(1,L.length))+'%"></i></i></div>'+
+      '<div title="Unread units (about 0.9 min per step and 1.3 min per question), a first pass over pre-midterm questions, and the spaced reviews still to come before the exam."><b>'+fmtT(tl).replace(/ (h|min)$/,'<small> $1</small>')+'</b><span>to go</span><em>'+fmtT(tl/studyDays())+' a day</em></div>'+
+      '<div title="Units read, weighted by how well you answer their questions lately (recent answers count more)."><b>'+Math.round(rd*100)+'<small>%</small></b><span>ready</span><i class="sbar"><i style="width:'+Math.round(rd*100)+'%"></i></i></div></div>'}
+
   function route(){
     document.body.classList.remove('side-open');
     var p=(location.hash||'#/').slice(2).split('/');
-    if(p[0]==='u')learn(p[1],p[2]);else if(p[0]==='m')unit(p[1]);else if(p[0]==='g')grind(p[1],p[2]);else if(p[0]==='r')recall(p[1]||'');else{R=null;home()}
+    if(p[0]==='u')learn(p[1],p[2]);else if(p[0]==='m')unit(p[1]);else if(p[0]==='g')grind(p[1],p[2]);else if(p[0]==='r')recall(p[1]||'');else if(p[0]==='study')study(p[1]==='new');else{R=null;home()}
   }
   window.addEventListener('hashchange',route);route();
 });

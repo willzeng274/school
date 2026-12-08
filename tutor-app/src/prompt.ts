@@ -61,6 +61,16 @@ math and formatting:
 - code in fenced blocks with a language tag. tables are fine when comparing things
 `.trim();
 
+export const DIAGRAMS = `
+diagrams: his screen draws these fenced blocks as real pictures. put only the JSON spec inside the fence (lenient JSON is fine). never draw ASCII art; use a diagram instead. when showing a process (inserts, state transitions, a trace), draw one small diagram per step
+- \`\`\`tree   binary tree. node = [label, left, right]; a leaf can be a bare label; null = missing child. a label can be {"t":"50","c":"hl","n":"h=2","e":"L"} where c = hl | ok | bad | dim | blue, n = note under the node, e = label on the edge into it. non-binary trees / tries: {"root": [label, child, child, ...], "bin": false}
+- \`\`\`array  ["7","3",null,"12"] or {"cells":[...], "hl":[1], "ok":[0], "bad":[3], "dim":[2], "ptr":{"0":"i","3":"j"}, "label":"A", "start":0} (start shows indices)
+- \`\`\`graph  graphs and state machines: {"nodes":{"s0":[60,50,"S0"],"s1":[200,50,"S1","hl","note"]}, "edges":[["s0","s1","a/T"],["s1","s1","¬a"],["s1","s0","–",null,30]], "start":"s0", "accept":["s1"], "directed":true, "w":260, "h":110}. node = [x, y, label, cls, note]; edge = [from, to, label, cls, bend]. self-loops are drawn above the node; use bend (±20–40) for two edges between the same pair. place nodes about 120–150 px apart
+- \`\`\`wave   timing diagrams: {"signals":[{"name":"CLK","wave":"01010101"},{"name":"ADDR","wave":"x=..=..x","data":["A1","A2"]},{"name":"RD*","wave":"1.0..1.."}], "marks":{"2":"t_setup"}}. per character: 0 low, 1 high, . repeat, x unknown, z high-Z, = new data value (labelled from data)
+- \`\`\`bits   bit fields / code words: {"bits":"1011001","labels":["p1","p2","d1",...],"hl":[2],"bad":[4],"title":"code word"}
+- \`\`\`svg    any small hand-made SVG when nothing above fits (no scripts, no external images)
+`.trim();
+
 /* Kap: MEMORY_BLOCK, adapted (no guilds, so no personal/shared or DM rules) */
 export const MEMORY = `
 memory:
