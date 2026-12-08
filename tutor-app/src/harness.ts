@@ -23,7 +23,7 @@ const fast = new Map<number, boolean>();
 const Tutor = defineExtension({
   name: "tutor",
   sections: [
-    section("identity", (i) => { const c = courseOf(i.conversationId); return c ? IDENTITY(c) : undefined; }, { tag: false }),
+    section("identity", (i) => { const c = courseOf(i.conversationId); return c ? IDENTITY(c, convs.byConv(i.conversationId)?.owner) : undefined; }, { tag: false }),
     section("syllabus", (i) => { const c = courseOf(i.conversationId); return c ? SYLLABUS(c) : undefined; }, { tag: false }),
     section("core", () => CORE, { tag: false }),
     section("assistant", () => ASSISTANT, { tag: false }),
