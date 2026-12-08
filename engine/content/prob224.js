@@ -1,6 +1,6 @@
 (function(){
 var SL='Complete Lecture Slides';
-window.PROB={scope:'Serial → analog → buses → arbitration → DMA → the design question · <a href="/review">Pre-midterm review</a>',units:{
+window.PROB={scope:'Serial → analog → buses → arbitration → DMA → the design question · <a href="/review">Legacy pre-midterm</a>',units:{
 enc:{read:[[SL+' · pp. 316–335 (encodings) and pp. 300–315 (baud vs bit rate)']],
 notes:['Baud rate = symbols per second, bit rate = bits per second. They differ only with multi-level symbols.','Draw each encoding for the same byte: on-off NRZ, polar NRZ, RZ, Manchester, differential, NRZI (original vs <b>USB</b>: in USB a 0 causes a transition).','Which encodings carry the clock (Manchester), and what that costs (double the bandwidth).','Why long runs break clock recovery, which is why bit stuffing exists.'],
 probs:[

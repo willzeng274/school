@@ -1,7 +1,7 @@
 (function(){
 var C3='Chapter 3 notes (Laplace)', C4='Chapter 4 notes (discrete time, z-transform)', C5='Chapter 5 notes (Fourier series)', C6='Chapter 6 notes (Fourier transform)';
 var CT='Oleg writes long multi-part questions like the HAs: compute it, then "state whether…" and "discuss qualitatively…". Practise writing those one-sentence justifications.';
-window.PROB={scope:'Ch3 Laplace → Ch4 z-transform → Ch5 Fourier series → Ch6 Fourier transform · <a href="/review">Pre-midterm review</a>',units:{
+window.PROB={scope:'Ch3 Laplace → Ch4 z-transform → Ch5 Fourier series → Ch6 Fourier transform · <a href="/review">Legacy pre-midterm</a>',units:{
 lap:{read:[[C3]],notes:['The transform pairs you can\'t look up fast: \\(e^{-at}u\\), \\(t^ne^{-at}u\\), \\(\\sin\\), \\(\\cos\\), damped sin/cos.','Properties: time shift \\(e^{-st_0}\\), s-shift, \\(\\mathcal L\\{x\'\\}=sX-x(0^-)\\), multiply by t means \\(-dX/ds\\).','Initial value \\(x(0^+)=\\lim_{s\\to\\infty}sX(s)\\). Final value \\(\\lim_{s\\to0}sX(s)\\), <b>only if</b> the poles of sX are in the LHP.',CT],
 probs:[{tag:'IVT / FVT',lvl:'core',q:h`\(X(s)=\dfrac{2s+3}{s(s+1)}\). Find \(x(0^+)\) and \(x(\infty)\) without inverting. Is the FVT allowed here?`,s:h`\(x(0^+)=\lim_{s\to\infty}\frac{2s+3}{s+1}=2\). \(x(\infty)=\lim_{s\to0}\frac{2s+3}{s+1}=3\). It's allowed because \(sX\) has its only pole at −1, in the LHP. (Check: \(x=3-e^{-t}\).)`},
 {tag:'Shift',lvl:'core',q:h`Find \(\mathcal L\{(t-2)e^{-(t-2)}u(t-2)\}\) and \(\mathcal L\{t\,e^{-3t}u(t)\}\).`,s:h`First: a delayed copy of \(te^{-t}u\), so \(\dfrac{e^{-2s}}{(s+1)^2}\). Second: \(\dfrac{1}{(s+3)^2}\).`}],

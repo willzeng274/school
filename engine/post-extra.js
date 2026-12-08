@@ -35,8 +35,9 @@ if(window.EXAM_INFO){
   POST.examNotes=EXAM_INFO.notes||[];
   var AID=EXAM_INFO.aids;
   if(AID){POST.aids={rules:AID.rules||[],files:AID.files||[]};
-    if(POST.aids.files.length)POST.units.push({id:'x-aids',title:'Exam aids',sub:'What you get in the exam room',aid:1,qs:[],oe:[],steps:POST.aids.files.map(function(f){
-      return '<h3>'+f[0]+'</h3><div class="pdfv" data-crop="0" data-src="'+xenc(f[1])+'"></div>'})});}
+    var rl='<ul>'+POST.aids.rules.map(function(n){return '<li>'+n+'</li>'}).join('')+'</ul>';
+    POST.units.push({id:'x-aids',title:'Aids',sub:'What you get in the exam room',aid:1,qs:[],oe:[],steps:POST.aids.files.length?POST.aids.files.map(function(f,i){
+      return '<h3>'+f[0]+'</h3>'+(i?'':rl)+'<div class="pdfv" data-crop="0" data-src="'+xenc(f[1])+'"></div>'}):['<h3>Exam aids</h3>'+rl]});}
   (EXAM_INFO.units||[]).forEach(function(u){
     var lab=/lab/i.test(u.id);
     POST.units.push({id:u.id,title:u.title,sub:u.sub,qs:[],oe:[],steps:u.files.map(function(f){
@@ -60,5 +61,5 @@ if(window.PRE_UNITS){
     steps:PRE_MIDTERMS.map(function(m){return '<h3>'+m[0]+'</h3>'+pdfTabs([['Questions',m[1]]].concat(m[2]&&m[2]!==m[1]?[['Solutions',m[2]]]:[]))})});
 }
 if(P.scope)POST.scope=P.scope;
-if(POST.scope.indexOf('/review')<0)POST.scope+=' · <a href="/review">Pre-midterm review</a>';
+if(POST.scope.indexOf('/review')<0)POST.scope+=' · <a href="/review">Legacy pre-midterm</a>';
 })();

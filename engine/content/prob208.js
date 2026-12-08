@@ -1,7 +1,7 @@
 (function(){
 var CC='Current Course/slides/';
 var gl='https://git.uwaterloo.ca/ece-208/ece208-2026t3-fall/-/blob/main/slides/';
-window.PROB={scope:'Ch5 symbolic model checking → Ch6 ESBMC → Ch7 invariants → Ch9 applications (Ch8 concurrency is not assessed) · <a href="/review">Pre-midterm review</a>',units:{
+window.PROB={scope:'Ch5 symbolic model checking → Ch6 ESBMC → Ch7 invariants → Ch9 applications (Ch8 concurrency is not assessed) · <a href="/review">Legacy pre-midterm</a>',units:{
 app:{pdfs:[['9.1–9.2 Elevator (annotated)','http://127.0.0.1:8763/ECE208/Current%20Course/slides/ch09-app/ch09a-app-anno.pdf'],['9.3–9.4 (raw, annotated coming)','http://127.0.0.1:8763/ECE208/Current%20Course/slides/ch09-app/ch09b-app-raw.pdf']],notes:['Model the system as while(true) with a nondet choice of one action per iteration.','Write each requirement as a predicate and put it in __ESBMC_loop_invariant, not after the loop.','When induction fails, check whether the failing start state is reachable before calling it a bug; usually the invariant needs strengthening.'],course:'Asn09 (vend.cpp, intlog.cpp) and Prob09 (filter.cpp, plateau.cpp) in Current Course'},
 
 reach:{read:[['ch05 annotated slides (symbolic) · '+CC+'ch05…']],notes:['Reachability loop: R₀ = init, then R_{k+1} = R_k ∪ img(R_k), until nothing new appears.','Counting iterations: at most one new state per pass in the worst case, and a deterministic FSM with i input bits gives at most 2ⁱ successors per state in the best case.'],

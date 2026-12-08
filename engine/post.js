@@ -56,6 +56,8 @@ var ICON={
   play:ic('<path d="M5 3.5v9l7.5-4.5z"/>'),
   check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),
   menu:ic('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>'),
+  clip:ic('<path d="M10.5 5.5l-4.3 4.3a1.3 1.3 0 0 0 1.8 1.8l4.6-4.6a2.6 2.6 0 0 0-3.7-3.7L4.3 7.9a3.9 3.9 0 0 0 5.5 5.5l3.2-3.2"/>'),
+  archive:ic('<rect x="2.5" y="3" width="11" height="3" rx=".8"/><path d="M3.5 6v6.5h9V6M6.5 8.5h3"/>'),
   panel:ic('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6.5 3v10"/>')
 };
 var EXAM={'ECE 203':'2026-12-17','ECE 207':'2026-12-19','ECE 208':'2026-12-15','ECE 224':'2026-12-22','ECE 252':'2026-12-13'};
@@ -134,11 +136,11 @@ document.addEventListener('DOMContentLoaded',function(){
       h+='<a class="si'+(on?' on':'')+'" href="#/m/'+u.id+'"><span class="si-i si-n">'+(i+1)+'</span><span class="si-t">'+u.title+'</span>'+(S.done[u.id]?'<span class="si-m">✓</span>':'')+'</a>';
       if(on)h+='<div class="si-sub">'+u.steps.map(function(s,k){return '<a class="si'+(curStep===k?' on':'')+'" href="#/u/'+u.id+'/'+k+'"><span class="si-t">'+stepTitle(s,k)+'</span></a>'}).join('')+(qsOf(u).length?'<a class="si'+(curStep==='g'?' on':'')+'" href="#/g/'+u.id+'"><span class="si-t">Practice</span></a>':'')+'</div>';
     }
-    D.units.forEach(urow);
+    D.units.filter(function(u){return !u.aid}).forEach(urow);
     if(PRE.length){var po=preOpen()||PRE.some(function(u){return cur==='u:'+u.id});
       h+='<button class="sh sh-t'+(po?' open':'')+'" id="pre-t" aria-expanded="'+po+'">Pre-midterm'+CARET+'</button>';
       if(po)PRE.forEach(urow)}
-    h+='</nav><div class="side-foot">'+si('/review',ICON.doc,'Pre-midterm review','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
+    h+='</nav><div class="side-foot">'+(D.aids?si('#/u/x-aids/0',ICON.clip,'Aids','',cur==='u:x-aids'):'')+si('/review',ICON.archive,'Legacy pre-midterm','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
     side.innerHTML=h;tex(side);var on=side.querySelector('.si-sub .si.on')||side.querySelector('.si.on');if(on&&on.scrollIntoViewIfNeeded)on.scrollIntoViewIfNeeded(false);
     var pt=document.getElementById('pre-t');if(pt)pt.onclick=function(){localStorage.setItem('pre-open',preOpen()?'':'1');pt.classList.toggle('open');sidebar(cur,curStep)};
     wireSwitcher();var sc=document.getElementById('sc');if(sc)sc.onclick=function(){if(wide())setCollapsed(true);else document.body.classList.remove('side-open')};
