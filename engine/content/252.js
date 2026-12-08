@@ -254,7 +254,7 @@ qs:[
 {q:h`Why is select/poll better than one thread per connection for 10,000 idle clients?`,o:['One thread waits on all; no 10,000 stacks and context switches','It’s parallel','It never blocks','Sockets require it'],a:0,w:h`Event-driven I/O multiplexing.`},
 {q:h`Main scaling problem of select?`,o:['Linear scan up to maxfd each call and the 1024 fd limit','It can’t time out','It only reads','It needs threads'],a:0,w:h`epoll/kqueue fix it.`}]},
 
-{id:'curl',title:'cURL multi',sub:'Many transfers, one thread',
+{id:'curl',title:'cURL multi',sub:'Many transfers, one thread. Combining it with select/poll is likely not on the final',
 steps:[
 h`<h3>The loop</h3>`+C(h`
 CURLM *cm = curl_multi_init();

@@ -123,7 +123,7 @@ qs:[
 {q:h`Partially interlocked vs fully: what's removed?`,o:['Waiting for the return-to-zero handshake','Address decode','Data setup','Skew entirely'],a:0,w:h`Fewer propagation terms: 2tP + one skew.`},
 {q:h`Main advantage of async bus?`,o:['Each device runs at its own speed','Fewer signals','No handshake logic','Deterministic timing'],a:0,w:h`Fast devices aren't held to the slowest.`}]},
 
-{id:'arb',title:'Bus arbitration',sub:'Daisy chain, 3-wire, parallel',
+{id:'arb',title:'Bus arbitration',sub:'2-wire daisy chain on the final · 3-wire, 4-wire, parallel optional',
 steps:[
 h`<h3>Centralized daisy chain (2-wire)</h3>`+fig(chain)+h`<ul><li>Any device pulls BusRequest. CA asserts BusGrant into Dev 0.</li><li>A requesting device <b>keeps</b> the grant; others pass it on.</li><li>Priority = closest to CA. A broken device blocks everything below it. Far devices can starve.</li></ul>`,
 h`<h3>3-wire (adds BusBusy)</h3><div class="rule">\(BG_0 = \overline{BusBusy}\cdot BusRequest\). Arbitration happens <b>while</b> the current master still uses the bus, so the next master is decided early.</div><p>Side effect: a lower-priority device that requested before a higher one can win that round.</p>`,
@@ -131,11 +131,11 @@ h`<h3>Distributed parallel</h3><p>Each device has a priority code driven on shar
 qs:[
 {q:h`Daisy chain: Dev 1 and Dev 3 request at once. Winner?`,o:['Dev 1','Dev 3','Both','Random'],a:0,w:h`Grant reaches Dev 1 first and stops there.`},
 {q:h`Dev 1 fails (doesn't pass grant). Effect?`,o:['Devs below 1 can never get the bus','Only Dev 1 loses','Bus runs faster','Nothing'],a:0,w:h`The grant chain is broken past it.`},
-{q:h`What does the 3rd wire (BusBusy) let the arbiter do?`,o:['Pick the next master while the current one is still transferring','Detect parity errors','Clock the bus','Pre-empt automatically'],a:0,w:h`Overlap arbitration with transfer.`},
+{off:1,q:h`What does the 3rd wire (BusBusy) let the arbiter do?`,o:['Pick the next master while the current one is still transferring','Detect parity errors','Clock the bus','Pre-empt automatically'],a:0,w:h`Overlap arbitration with transfer.`},
 {q:h`Weakness of daisy chain fairness?`,o:['Far devices can starve','Needs n grant lines','Needs a clock','Can’t do priority'],a:0,w:h`Fixed priority by position.`},
-{q:h`Parallel arbitration codes 0101 and 0110 compete. Winner?`,o:['0110','0101','tie','depends on position'],a:0,w:h`At bit 2, 0110 has 1 and 0101 has 0, so 0101 backs off.`},
-{q:h`Distributed arbitration's advantage?`,o:['No single arbiter to fail','Fewer wires always','Simpler logic','No priority needed'],a:0,w:h`No central point of failure.`},
-{q:h`In 3-wire, why can a lower-priority device win?`,o:['It requested earlier and was granted before the higher one asked','Priority is reversed','BusBusy inverts the chain','Random backoff'],a:0,w:h`The decision is made early, during the previous transfer.`}]},
+{off:1,q:h`Parallel arbitration codes 0101 and 0110 compete. Winner?`,o:['0110','0101','tie','depends on position'],a:0,w:h`At bit 2, 0110 has 1 and 0101 has 0, so 0101 backs off.`},
+{off:1,q:h`Distributed arbitration's advantage?`,o:['No single arbiter to fail','Fewer wires always','Simpler logic','No priority needed'],a:0,w:h`No central point of failure.`},
+{off:1,q:h`In 3-wire, why can a lower-priority device win?`,o:['It requested earlier and was granted before the higher one asked','Priority is reversed','BusBusy inverts the chain','Random backoff'],a:0,w:h`The decision is made early, during the previous transfer.`}]},
 
 {id:'dma',title:'DMA',sub:'Modes, addressing, cost',
 steps:[

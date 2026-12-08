@@ -5,16 +5,15 @@ description: Run and extend the local Socratic tutor (learn a topic from the lec
 
 # Socratic tutor
 
-`tutor/start.sh` → http://127.0.0.1:8763/tutor/tutor.html. Backend: `tutor/server.py` (calls the Codex CLI `codex exec`, read-only sandbox, working directory = the course folder so it can `pdftotext` the real notes and solutions).
+The tutor is the **Ask** panel on every course site, backed by `tutor-app/` (one durable conversation per course; see `tutor-app/README.md`). It can search and read the course's PDFs, see the page the student is on, draw diagrams, and grade photos of handwritten work.
 
 ## Per-course setup
-1. `tutor/catalog.py` — list every practice document with its official solution, in priority order (past finals → problem sets → tutorials → midterms). Run it to write `catalog.json`.
-2. `tutor/topics.py` — the learning path: topics grouped Before/After the midterm, each pointing at lecture-note files (and page ranges for one big slide deck). Run it to write `topics.json`.
-3. `EXAM_STYLE` in `server.py` — one line per course describing how its exams are written.
-4. Install the Socratic rules: `skills/socrates` (from github.com/bevibing/socrates-skill), loaded into the coaching prompt.
+1. Add the course to `COURSES` in `tutor-app/src/config.ts` (id, folder, exam date).
+2. Run `engine/build-syllabus.mjs` so the tutor gets the course map (units, files, past midterms, the instructor's notes about the final).
+3. Socratic rules come from `skills/socrates` (github.com/bevibing/socrates-skill), loaded with the `load_skill` tool.
 
 ## Behaviour contract
 - **Learn**: map of 3–6 ideas, then one idea at a time (intuition, notes' formula, tiny example, one check question). Ends with a cheat card.
 - **Practice**: find a real past-exam question on the topic, then write a NEW problem testing the same skill (new story, every number, names, part order; same structure and marks). Solve it privately; never show the original. Warm-up / Exam / Harder levels.
 - **Coaching**: ask for one step at a time; on a wrong step point at the exact mistake with a question; after two misses show that step; full solution only on request. Accept photos of handwritten work. End with Recipe / Trap / Try next.
-- Chats persist per topic in `.data/chats/`.
+- Chats persist per course in the tutor-app database and sync across devices.

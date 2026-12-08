@@ -10,5 +10,5 @@ description: Decide what to study for an exam — read all past exams, rank topi
 3. **Predict**: the fixed shape of the exam (e.g. "serial 20, analog 20, buses 20, design 20–25") and the most likely question types per topic, with the exact recipe for each.
 4. **What worked before**: ask or infer (e.g. past exams for one course, tutorials for another). Put that resource first in the plan.
 5. **Held-out set**: keep the newest 1–2 finals untouched for timed mocks; practise on variants and older papers.
-6. **Plan**: a table from today to each exam date: per day the course, the unit to learn, the exact documents/questions to do, and a mock before each exam. Put it in `tutor/plan.html`.
+6. **Plan**: a table from today to each exam date: per day the course, the unit to learn, the exact documents/questions to do, and a mock before each exam. Show it in chat (a table), not as a file.
 7. Mid-plan, if the student says they're behind, cut to the highest-yield topics instead of adding more.

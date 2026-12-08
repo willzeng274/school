@@ -1,7 +1,7 @@
 # Study workspace — agent brief
 
 This repo is a student's study setup for a term of courses. The agent (Codex) gathers
-course resources, builds per-course study sites, and runs a local Socratic tutor.
+course resources, builds per-course study sites, and runs a tutor for each course.
 Read this file, then the relevant skill in `skills/` before doing a task.
 
 ## Layout
@@ -11,7 +11,9 @@ Read this file, then the relevant skill in `skills/` before doing a task.
 | `ECE203/`, `ECE207/`, … | Real course resources: lecture notes, slides, past exams, assignments, tutorials. Neatly named, e.g. `Past Finals/2025 Fall - Questions.pdf`. | **No** (copyrighted / personal) |
 | `sites/ECE###/` | Deployable static study site per course (Learn, Grind, Recall, Review). | Yes |
 | `engine/` | Shared site engine + per-course content in `engine/content/`. `engine/build.sh 203 [deploy]`. | Yes |
-| `tutor/` | Local Socratic tutor + notes server (`tutor/start.sh` → http://127.0.0.1:8763/tutor/tutor.html). | Yes |
+| `tutor-app/` | The Ask panel's backend: one tutor per course with course-file search, memory and diagrams. | Yes |
+| `research/` | Why Study mode works the way it does, with sources. | Yes |
+| `labs/` | Lab code and answers. | Yes |
 | `tools/` | Resource fetchers (LEARN). | Yes |
 | `courses/` | Small per-course extras (e.g. ESBMC playground). | Yes |
 | `skills/` | Workflow skills. Symlink into `~/.codex/skills/` (see README). | Yes |
