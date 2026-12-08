@@ -40,6 +40,10 @@ Course PDFs, exams, assignments, chats and anything personal are **not** in this
 | Stay current | "Sync everything." |
 | UI | "Make it minimal and smooth, mobile-friendly, not like a SaaS." |
 
+## Why Study mode works this way
+
+See [research/study-method.md](research/study-method.md): each rule (retrieval practice, spaced repetition, interleaving, feedback, distributed practice), the papers behind it, and what it doesn't cover.
+
 ## Layout
 
 ```
