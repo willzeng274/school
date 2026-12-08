@@ -62,4 +62,11 @@ if(window.PRE_UNITS){
 }
 if(P.scope)POST.scope=P.scope;
 if(POST.scope.indexOf('/review')<0)POST.scope+=' · <a href="/review">Legacy pre-midterm</a>';
+/* units the final won't test: keep them, badge them Optional, drop them from Study, list them last */
+if(window.EXAM_INFO&&EXAM_INFO.offUnits){var OFF=EXAM_INFO.offUnits;
+  POST.offTopics=OFF.filter(function(id){return id.indexOf('p-')===0}).map(function(id){return id.slice(2)});
+  var mark=function(u){if(OFF.indexOf(u.id)<0)return;u.off=1;(u.qs||[]).forEach(function(q){q.off=1});u.oe=(u.oe||[]).map(function(x){return [x[0],x[1],'off']})};
+  POST.units.forEach(mark);(POST.pre||[]).forEach(mark);
+  var last=function(a){return a.filter(function(u){return !u.off}).concat(a.filter(function(u){return u.off}))};
+  POST.units=last(POST.units);if(POST.pre)POST.pre=last(POST.pre);}
 })();

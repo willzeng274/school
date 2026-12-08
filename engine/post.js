@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded',function(){
   /* pre-midterm questions (the old drill bank), tracked in the same S.st under ids pre.<n> */
   var PREQ=null;
   function preQs(){if(PREQ)return PREQ;var B=window.MCQ_PRE||{mcq:[],topics:{}};PREQ=[];
-    B.mcq.forEach(function(m,i){if(m[0]==='opt')return;PREQ.push({id:'pre.'+i,q:m[1],o:m[2],a:m[3],w:m[4]||'',unit:{title:B.topics[m[0]]||m[0]}})});return PREQ}
+    B.mcq.forEach(function(m,i){if(m[0]==='opt')return;PREQ.push({id:'pre.'+i,q:m[1],o:m[2],a:m[3],w:m[4]||'',off:(D.offTopics||[]).indexOf(m[0])>=0,unit:{title:B.topics[m[0]]||m[0]}})});return PREQ}
   var SCOPES=['pre','post','both'];
   function scopeQs(sc){return sc==='pre'?preQs():sc==='both'?allQs().concat(preQs()):allQs()}
   function curScope(){var v=localStorage.getItem('prac-scope');return SCOPES.indexOf(v)>=0?v:'post'}
@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded',function(){
       '<div class="sh">Units</div>';
     function urow(u,i){
       var on=cur==='u:'+u.id;
-      h+='<a class="si'+(on?' on':'')+'" href="#/m/'+u.id+'"><span class="si-i si-n">'+(i+1)+'</span><span class="si-t">'+u.title+'</span>'+(S.done[u.id]?'<span class="si-m">✓</span>':'')+'</a>';
+      h+='<a class="si'+(on?' on':'')+'" href="#/m/'+u.id+'"><span class="si-i si-n">'+(i+1)+'</span><span class="si-t">'+u.title+(u.off?'<span class="uopt">Optional</span>':'')+'</span>'+(S.done[u.id]?'<span class="si-m">✓</span>':'')+'</a>';
       if(on)h+='<div class="si-sub">'+u.steps.map(function(s,k){return '<a class="si'+(curStep===k?' on':'')+'" href="#/u/'+u.id+'/'+k+'"><span class="si-t">'+stepTitle(s,k)+'</span></a>'}).join('')+(qsOf(u).length?'<a class="si'+(curStep==='g'?' on':'')+'" href="#/g/'+u.id+'"><span class="si-t">Practice</span></a>':'')+'</div>';
     }
     D.units.filter(function(u){return !u.aid}).forEach(urow);
@@ -188,7 +188,7 @@ document.addEventListener('DOMContentLoaded',function(){
   }
 
   function mrow(u){var n=qsOf(u).length,ok=okOf(u),tr=S.done[u.id]&&n&&ok===n?ICON.check:(ok?'<b>'+ok+'</b> of '+n:''),st=(MROWST||(MROWST=stats()))[u.id];
-    return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+'</span>'+(u.sub&&isPre(u)?'<span class="mrow-s">'+u.sub+'</span>':'')+'</span><span class="mrow-c">'+tr+'</span>'+(/^x-|^p-mid/.test(u.id)?'':meter(pOf(st),st&&st.w>=1))+'</a>'}
+    return '<a class="mrow'+(S.done[u.id]?' done':'')+'" href="#/m/'+u.id+'">'+art(subj(u),'sm')+'<span class="mrow-b"><span class="mrow-t">'+u.title+(u.off?'<span class="uopt">Optional</span>':'')+'</span>'+(u.sub&&isPre(u)?'<span class="mrow-s">'+u.sub+'</span>':'')+'</span><span class="mrow-c">'+tr+'</span>'+(/^x-|^p-mid/.test(u.id)?'':meter(pOf(st),st&&st.w>=1))+'</a>'}
   var MROWST=null;
   function unit(id){
     var u=U(id);if(!u){location.hash='#/';return}
