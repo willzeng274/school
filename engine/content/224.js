@@ -80,7 +80,7 @@ qs:[
 {q:h`Why fix offset before gain?`,o:['Gain is measured as slope from zero; an offset corrupts that measurement','Offset is larger','Gain can never be fixed','Order doesn’t matter'],a:0,w:h`Remove the additive shift first, then the multiplicative error is clean.`},
 {q:h`Why is R-2R preferred over binary-weighted?`,o:['Only two resistor values, easy to match','Fewer resistors','Faster settling always','No op-amp needed'],a:0,w:h`Binary-weighted needs ratios like 1:2048, impossible to match precisely.`},
 {q:h`Ideal LSB 1 V. Measured steps: 1.0, 0.6, 1.3, 1.1. DNL?`,o:['0.4 LSB','0.3 LSB','1.3 LSB','0.1 LSB'],a:0,w:h`Deviations 0, −0.4, +0.3, +0.1 → max magnitude 0.4.`},
-{q:h`Which condition is necessary for non-monotonicity?`,o:['DNL > 1 LSB','INL > 1 LSB','Offset > 1 LSB','Gain error > 1%'],a:0,w:h`A step must be negative, i.e. deviate by more than one full LSB.`},
+{q:h`Which condition is necessary for non-monotonicity?`,o:['|DNL| > 1 LSB','INL > 1 LSB','Offset > 1 LSB','Gain error > 1%'],a:0,w:h`A step of (1 + DNL) LSB is negative only when DNL &lt; −1 LSB, so the DNL must exceed 1 LSB in size (Bishop: a monotonicity error can only occur when the DNL is greater than 1 LSB). INL, offset and gain error don't reverse a step.`},
 {q:h`Every output is 0.2 V too high. Error type?`,o:['Offset','Gain','DNL','INL only'],a:0,w:h`Constant additive shift.`},
 {q:h`Dynamic range of an 8-bit converter, about?`,o:['48 dB','8 dB','24 dB','96 dB'],a:0,w:h`20·log10(255) ≈ 48 dB (≈6 dB per bit).`}]},
 
@@ -147,7 +147,7 @@ qs:[
 {q:h`Mode with zero CPU slowdown?`,o:['Transparent','Burst','Cycle stealing','Dual addressing'],a:0,w:h`Only uses bus cycles the CPU isn't using.`},
 {q:h`Mode that best suits a fast device with a big block where the CPU can wait?`,o:['Burst','Transparent','Cycle stealing','Polling'],a:0,w:h`Whole block per mastership, minimal arbitration overhead.`},
 {q:h`Implicit vs dual addressing bus cycles per word?`,o:['1 vs 2','2 vs 1','1 vs 1','2 vs 4'],a:0,w:h`Dual: read into DMAC then write out.`},
-{q:h`Why does DMA dual show 85 CPU but 4,085 bus cycles?`,o:['CPU only does setup + IRQ; bus still carries every word (twice)','CPU copies 4000 words','DMA polls the CPU','Bus is half speed'],a:0,w:h`DMA frees the CPU, not the bus.`},
+{q:h`Dual-address DMA moves 2,000 words. Setup + interrupt cost 85 CPU cycles. Why does it still use 4,085 bus cycles?`,o:['The CPU only does setup + IRQ, but the bus still carries every word twice (read, then write)','The CPU copies 2,000 words','DMA polls the CPU','The bus runs at half speed'],a:0,w:h`Dual addressing reads each word into the DMA controller and then writes it out: 2 × 2,000 = 4,000 bus cycles, plus the 85 for setup and the interrupt. DMA frees the CPU, not the bus.`},
 {q:h`1024 words in burst mode, 16 words per burst. Masterships?`,o:['64','16','1024','1'],a:0,w:h`1024/16.`},
 {q:h`What does the CPU write during block init?`,o:['MAR, BCR, CSR','Only data','The device FIFO','Nothing'],a:0,w:h`Start address, count, then control (start).`},
 {q:h`Cycle stealing transfers how much per bus grant?`,o:['1 word','Whole block','16 words','Nothing until idle'],a:0,w:h`Grab one cycle, give the bus back.`}]}
