@@ -57,6 +57,7 @@ var ICON={
   check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),
   menu:ic('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>'),
   book:ic('<path d="M3 3.5h4a1.5 1.5 0 0 1 1.5 1.5v8.5A1.2 1.2 0 0 0 7.3 12.3H3z"/><path d="M13 3.5H9.5A1 1 0 0 0 8.5 4.5v9a1.2 1.2 0 0 1 1.2-1.2H13z"/>'),
+  ext:ic('<path d="M9.5 2.5h4v4M13.5 2.5L8 8M11.5 9.5v4h-9v-9h4"/>'),
   clip:ic('<path d="M10.5 5.5l-4.3 4.3a1.3 1.3 0 0 0 1.8 1.8l4.6-4.6a2.6 2.6 0 0 0-3.7-3.7L4.3 7.9a3.9 3.9 0 0 0 5.5 5.5l3.2-3.2"/>'),
   archive:ic('<rect x="2.5" y="3" width="11" height="3" rx=".8"/><path d="M3.5 6v6.5h9V6M6.5 8.5h3"/>'),
   panel:ic('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6.5 3v10"/>')
@@ -141,7 +142,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(PRE.length){var po=preOpen()||PRE.some(function(u){return cur==='u:'+u.id});
       h+='<button class="sh sh-t'+(po?' open':'')+'" id="pre-t" aria-expanded="'+po+'">Pre-midterm'+CARET+'</button>';
       if(po)PRE.forEach(urow)}
-    h+='</nav><div class="side-foot">'+(D.notesPdf?si('#/u/x-notes/0',ICON.book,'Course notes','',cur==='u:x-notes'):'')+(D.aids?si('#/u/x-aids/0',ICON.clip,'Aids','',cur==='u:x-aids'):'')+si('/review',ICON.archive,'Legacy pre-midterm','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
+    h+='</nav><div class="side-foot">'+(D.notesPdf?si('#/notes',ICON.book,'Course notes','',cur==='notes'):'')+(D.aids?si('#/u/x-aids/0',ICON.clip,'Aids','',cur==='u:x-aids'):'')+si('/review',ICON.archive,'Legacy pre-midterm','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
     side.innerHTML=h;tex(side);var on=side.querySelector('.si-sub .si.on')||side.querySelector('.si.on');if(on&&on.scrollIntoViewIfNeeded)on.scrollIntoViewIfNeeded(false);
     var pt=document.getElementById('pre-t');if(pt)pt.onclick=function(){localStorage.setItem('pre-open',preOpen()?'':'1');pt.classList.toggle('open');sidebar(cur,curStep)};
     wireSwitcher();var sc=document.getElementById('sc');if(sc)sc.onclick=function(){if(wide())setCollapsed(true);else document.body.classList.remove('side-open')};
@@ -486,10 +487,36 @@ document.addEventListener('DOMContentLoaded',function(){
       '<div title="Unread units (about 0.9 min per step and 1.3 min per question), a first pass over pre-midterm questions, and the spaced reviews still to come before the exam."><b>'+fmtT(tl).replace(/ (h|min)$/,'<small> $1</small>')+'</b><span>to go</span><em>'+fmtT(tl/studyDays())+' a day</em></div>'+
       '<div title="Units read, weighted by how well you answer their questions lately (recent answers count more)."><b>'+Math.round(rd*100)+'<small>%</small></b><span>ready</span><i class="sbar"><i style="width:'+Math.round(rd*100)+'%"></i></i></div></div>'}
 
+  /* course notes reader: one PDF, chapter picker that follows the scroll, page count, zoom; reopens where you left off */
+  function notes(){
+    var N=window.COURSE_NOTES;if(!N){home();return}
+    onKey=null;nav.hidden=true;nav.innerHTML='';sidebar('notes');
+    var KP='nv-p-'+D.course,z=Math.min(2.5,Math.max(.6,+localStorage.getItem('nv-zoom')||1)),
+      href=/wzeng\.dev$/.test(location.hostname)?N.src.replace('http://127.0.0.1:8763/','/f/'):N.src.replace('http://127.0.0.1:8763','');
+    var ctl='<div class="nv-c"><label class="nv-ch"><select id="nv-sel" aria-label="Chapter">'+N.toc.map(function(t){return '<option value="'+t[1]+'">'+t[0]+'</option>'}).join('')+'</select>'+CARET+'</label>'+
+      '<span class="nv-pg" id="nv-pg"></span><span class="nv-z"><button class="nv-b" id="nv-zo" aria-label="Zoom out">−</button><button class="nv-b" id="nv-zi" aria-label="Zoom in">+</button></span>'+
+      '<a class="nv-b" href="'+href+'" target="_blank" rel="noopener" title="Open the PDF (⌘F searches it)" aria-label="Open PDF">'+ICON.ext+'</a></div>';
+    paint(top('Course notes',null,ctl).replace('class="top"','class="top nv-top"')+'<div class="nv" id="nv" style="--nvz:'+z+'"><div class="pdfv" id="npdf" data-crop="0" data-lazy="1" data-src="'+N.src+'"></div></div>');
+    var el=document.getElementById('npdf'),sel=document.getElementById('nv-sel'),pg=document.getElementById('nv-pg'),last=+localStorage.getItem(KP)||0;
+    sel.onchange=function(){pdfGoto(el,+sel.value)};
+    function zoom(d){z=Math.round(Math.min(2.5,Math.max(.6,z+d))*10)/10;localStorage.setItem('nv-zoom',z);var c=NV.page;document.getElementById('nv').style.setProperty('--nvz',z);setTimeout(function(){pdfGoto(el,c)},450)}
+    document.getElementById('nv-zo').onclick=function(){zoom(-.2)};document.getElementById('nv-zi').onclick=function(){zoom(.2)};
+    NV={el:el,sel:sel,pg:pg,toc:N.toc,key:KP,page:last||1};
+    if(last>1)pdfGoto(el,last);
+    nvTick();
+  }
+  var NV=null,nvRaf=0;
+  function nvTick(){if(!NV||!document.body.contains(NV.el))return;var bs=NV.el.querySelectorAll('.pdfpage'),n=NV.page,lo=0,hi=bs.length-1,y=90;
+    if(bs.length){while(lo<hi){var m=(lo+hi+1)>>1;if(bs[m].getBoundingClientRect().top<=y)lo=m;else hi=m-1}n=+bs[lo].dataset.p}
+    NV.page=n;NV.pg.textContent=bs.length?n+' / '+bs.length:'';
+    var ch=NV.toc[0][1];NV.toc.forEach(function(t){if(t[1]<=n)ch=t[1]});if(+NV.sel.value!==ch)NV.sel.value=ch;
+    if(bs.length)localStorage.setItem(NV.key,n)}
+  window.addEventListener('scroll',function(){if(!NV||nvRaf)return;nvRaf=requestAnimationFrame(function(){nvRaf=0;nvTick()})},{passive:true});
+  setInterval(function(){if(NV&&document.body.contains(NV.el)&&!NV.pg.textContent)nvTick()},700);
   function route(){
     document.body.classList.remove('side-open');
     var p=(location.hash||'#/').slice(2).split('/');
-    if(p[0]==='u')learn(p[1],p[2]);else if(p[0]==='m')unit(p[1]);else if(p[0]==='g')grind(p[1],p[2]);else if(p[0]==='r')recall(p[1]||'');else if(p[0]==='study')study(p[1]==='new');else{R=null;home()}
+    if(p[0]==='notes')notes();else if(p[0]==='u')learn(p[1],p[2]);else if(p[0]==='m')unit(p[1]);else if(p[0]==='g')grind(p[1],p[2]);else if(p[0]==='r')recall(p[1]||'');else if(p[0]==='study')study(p[1]==='new');else{R=null;home()}
   }
   window.addEventListener('hashchange',route);route();
 });

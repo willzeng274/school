@@ -805,3 +805,21 @@ main#app .scr svg{filter:none}
 .ntoc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px;max-height:132px;overflow:auto}
 .ntoc-b{font:500 13px var(--sans);color:inherit;background:transparent;border:1px solid var(--hairline);border-radius:999px;padding:5px 11px;cursor:pointer;transition:background .15s,border-color .15s}
 .ntoc-b:hover{background:rgb(252 252 252/.06);border-color:rgb(252 252 252/.18)}
+
+/* course notes reader */
+.nv-top .tt{flex:0 1 auto}
+.nv-c{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.nv-ch{position:relative;display:flex;align-items:center;min-width:0}
+.nv-ch select{appearance:none;-webkit-appearance:none;height:30px;max-width:min(320px,46vw);padding:0 28px 0 11px;border:1px solid var(--hairline);border-radius:8px;background:transparent;color:var(--foreground);font:500 13px var(--sans);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer;transition:border-color .15s,background .15s}
+.nv-ch select:hover{background:rgb(252 252 252/.04);border-color:rgb(252 252 252/.16)}
+.nv-ch select option{background:#1c1b1a;color:var(--foreground)}
+.nv-ch .caret{position:absolute;right:9px;pointer-events:none;color:var(--muted-fg);transform:rotate(90deg)}
+.nv-pg{font:500 12.5px var(--sans);font-variant-numeric:tabular-nums;color:var(--muted-fg);padding:0 6px;white-space:nowrap}
+.nv-z{display:flex;gap:2px}
+.nv-b{display:inline-grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--muted-fg);font:500 17px var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,color .15s}
+.nv-b:hover{background:var(--accent);color:var(--foreground)}
+.nv-b svg{width:15px;height:15px}
+.nv{padding:20px 16px 40px;overflow-x:auto}
+.nv .pdfv{width:calc(min(100%,880px)*var(--nvz,1));margin:0 auto;background:none;border:0;padding:0;border-radius:0;overflow:visible}
+.nv .pdfpage{margin:0 auto 14px!important;border-radius:3px;box-shadow:0 1px 2px rgb(0 0 0/.35),0 6px 24px rgb(0 0 0/.25)}
+@media(max-width:600px){.nv-top .tt{display:none}.nv-z{display:none}.nv{padding:12px 8px 40px}.nv .pdfpage{margin-bottom:8px!important}.nv-ch select{max-width:52vw}}
