@@ -69,4 +69,8 @@ if(window.EXAM_INFO&&EXAM_INFO.offUnits){var OFF=EXAM_INFO.offUnits;
   POST.units.forEach(mark);(POST.pre||[]).forEach(mark);
   var last=function(a){return a.filter(function(u){return !u.off}).concat(a.filter(function(u){return u.off}))};
   POST.units=last(POST.units);if(POST.pre)POST.pre=last(POST.pre);}
+/* the whole course's notes as one PDF: chapter list on top, pages drawn as you scroll */
+if(window.COURSE_NOTES){var N=COURSE_NOTES;
+  POST.notesPdf=1;
+  POST.units.push({id:'x-notes',title:'Course notes',sub:N.label,aid:1,qs:[],oe:[],steps:['<h3>Course notes</h3><p class="sub">'+N.label+' · <a href="'+(/wzeng\.dev$/.test(location.hostname)?N.src.replace('http://127.0.0.1:8763/','/f/'):N.src)+'" target="_blank" rel="noopener">Open PDF</a> (search with ⌘F)</p><div class="ntoc">'+N.toc.map(function(t){return '<button class="ntoc-b" onclick="pdfGoto(document.getElementById(\'npdf\'),'+t[1]+')">'+t[0]+'</button>'}).join('')+'</div><div class="pdfv" id="npdf" data-crop="0" data-lazy="1" data-src="'+N.src+'"></div>']});}
 })();

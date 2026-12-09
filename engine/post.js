@@ -56,6 +56,7 @@ var ICON={
   play:ic('<path d="M5 3.5v9l7.5-4.5z"/>'),
   check:ic('<path d="M3.5 8.5l3 3 6-7"/>'),
   menu:ic('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>'),
+  book:ic('<path d="M3 3.5h4a1.5 1.5 0 0 1 1.5 1.5v8.5A1.2 1.2 0 0 0 7.3 12.3H3z"/><path d="M13 3.5H9.5A1 1 0 0 0 8.5 4.5v9a1.2 1.2 0 0 1 1.2-1.2H13z"/>'),
   clip:ic('<path d="M10.5 5.5l-4.3 4.3a1.3 1.3 0 0 0 1.8 1.8l4.6-4.6a2.6 2.6 0 0 0-3.7-3.7L4.3 7.9a3.9 3.9 0 0 0 5.5 5.5l3.2-3.2"/>'),
   archive:ic('<rect x="2.5" y="3" width="11" height="3" rx=".8"/><path d="M3.5 6v6.5h9V6M6.5 8.5h3"/>'),
   panel:ic('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6.5 3v10"/>')
@@ -140,7 +141,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(PRE.length){var po=preOpen()||PRE.some(function(u){return cur==='u:'+u.id});
       h+='<button class="sh sh-t'+(po?' open':'')+'" id="pre-t" aria-expanded="'+po+'">Pre-midterm'+CARET+'</button>';
       if(po)PRE.forEach(urow)}
-    h+='</nav><div class="side-foot">'+(D.aids?si('#/u/x-aids/0',ICON.clip,'Aids','',cur==='u:x-aids'):'')+si('/review',ICON.archive,'Legacy pre-midterm','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
+    h+='</nav><div class="side-foot">'+(D.notesPdf?si('#/u/x-notes/0',ICON.book,'Course notes','',cur==='u:x-notes'):'')+(D.aids?si('#/u/x-aids/0',ICON.clip,'Aids','',cur==='u:x-aids'):'')+si('/review',ICON.archive,'Legacy pre-midterm','',false)+'<a class="si" href="#" id="rs">'+'<span class="si-i">'+ICON.trash+'</span><span class="si-t">Reset progress</span></a></div>';
     side.innerHTML=h;tex(side);var on=side.querySelector('.si-sub .si.on')||side.querySelector('.si.on');if(on&&on.scrollIntoViewIfNeeded)on.scrollIntoViewIfNeeded(false);
     var pt=document.getElementById('pre-t');if(pt)pt.onclick=function(){localStorage.setItem('pre-open',preOpen()?'':'1');pt.classList.toggle('open');sidebar(cur,curStep)};
     wireSwitcher();var sc=document.getElementById('sc');if(sc)sc.onclick=function(){if(wide())setCollapsed(true);else document.body.classList.remove('side-open')};

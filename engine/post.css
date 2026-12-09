@@ -801,3 +801,7 @@ main#app .scr svg{filter:none}
 .aid:hover{background:rgb(252 252 252/.06);border-color:rgb(252 252 252/.18)}
 
 .uopt{display:inline-block;margin-left:8px;font:600 11px var(--sans);letter-spacing:.02em;color:#1d1405;background:#f2c45e;padding:2px 8px;border-radius:999px;vertical-align:1px;white-space:nowrap}
+
+.ntoc{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px;max-height:132px;overflow:auto}
+.ntoc-b{font:500 13px var(--sans);color:inherit;background:transparent;border:1px solid var(--hairline);border-radius:999px;padding:5px 11px;cursor:pointer;transition:background .15s,border-color .15s}
+.ntoc-b:hover{background:rgb(252 252 252/.06);border-color:rgb(252 252 252/.18)}

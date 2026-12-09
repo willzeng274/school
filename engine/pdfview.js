@@ -13,6 +13,7 @@ function render(el){
     el.innerHTML='';
     el._doc=doc;var w=el.clientWidth||700;el._w=w,dpr=Math.min(window.devicePixelRatio||1,2.5),chain=Promise.resolve();
     var p0=Math.max(1,+el.dataset.from||1),p1=Math.min(doc.numPages,+el.dataset.to||doc.numPages);
+    if(el.dataset.lazy){lazy(el,doc,p0,p1,w,dpr);return}
     for(var i=p0;i<=p1;i++)(function(i){
       var box=document.createElement('div');box.className='pdfpage';box.dataset.p=i;var c=document.createElement('canvas');box.appendChild(c);el.appendChild(box);
       chain=chain.then(function(){return doc.getPage(i)}).then(function(p){
@@ -26,6 +27,22 @@ function render(el){
     el.innerHTML=/127\.0\.0\.1/.test(src)?'<div class="pdfload"><b>These notes load from your laptop.</b><br>Open this page on your laptop with the study server running (<code>.slop/desk/start.sh</code>), then <a href="#" onclick="window.pdfScan();return false">try again</a>.</div>'
       :(/^\/f\//.test(src)?'<div class="pdfload"><b>Course files need your study key.</b><br>Open <b>Ask</b>, paste your key, then <a href="#" onclick="window.pdfScan();return false">try again</a>.</div>':'<div class="pdfload">Couldn\'t load the notes. <a href="'+src+'" target="_blank">Open the PDF</a></div>')});
 }
+/* long documents: size every page first, draw only the ones near the screen, and free the far ones */
+function lazy(el,doc,p0,p1,w,dpr){
+  var boxes={},cr=el.dataset.crop==='0';
+  function draw(box){if(box._busy||box._on)return;box._busy=1;var i=+box.dataset.p;
+    doc.getPage(i).then(function(p){var v=p.getViewport({scale:1}),k=w/v.width,dd=Math.min(dpr,Math.sqrt(14e6/(w*v.height*k))),vp=p.getViewport({scale:k*dd}),c=document.createElement('canvas');
+      c.width=Math.round(vp.width);c.height=Math.round(vp.height);c.style.width=w+'px';c.style.height=(v.height*k)+'px';c.style.display='block';
+      return p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(function(){box.innerHTML='';box.appendChild(c);box._on=1})}).finally(function(){box._busy=0})}
+  function drop(box){if(!box._on)return;var c=box.querySelector('canvas');if(c){c.width=c.height=0}box.innerHTML='';box._on=0}
+  var near=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)draw(e.target)})},{rootMargin:'1500px 0px'});
+  var far=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)drop(e.target)})},{rootMargin:'6000px 0px'});
+  var chain=Promise.resolve();
+  for(var i=p0;i<=p1;i++)(function(i){var box=document.createElement('div');box.className='pdfpage';box.dataset.p=i;box.style.width=w+'px';box.style.height=Math.round(w*1.3)+'px';el.appendChild(box);boxes[i]=box;
+    chain=chain.then(function(){return doc.getPage(i)}).then(function(p){var v=p.getViewport({scale:1});box.style.height=Math.round(v.height*w/v.width)+'px';near.observe(box);far.observe(box)})})(i);
+  el._goto=function(n){chain.then(function(){var b=boxes[n];if(b)b.scrollIntoView({block:'start'})})};
+}
+window.pdfGoto=function(el,n){if(el&&el._goto)el._goto(n);else setTimeout(function(){window.pdfGoto(el,n)},300)};
 function scan(){document.querySelectorAll('.yt:not([data-done])').forEach(function(el){el.dataset.done=1;el.onclick=function(){el.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+el.dataset.id+'?autoplay=1&rel=0'+(el.dataset.t?'&start='+el.dataset.t:'')+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'}});
   document.querySelectorAll('.pdfv:not([data-done])').forEach(function(el){if(el.offsetParent!==null)render(el)})}
 window.pdfScan=scan;
